@@ -26,12 +26,12 @@ const SIGNATURE_MAX = 200 * 1024;
 const FILE_TYPES = /^(image\/(png|jpeg|gif|webp|heic)|application\/(pdf|zip|msword|vnd\.openxmlformats-officedocument\.[\w.]+|vnd\.ms-excel|vnd\.ms-powerpoint|vnd\.oasis\.opendocument\.[\w.]+)|text\/(plain|csv))$/;
 
 export const DEFAULT_FIELDS: FormField[] = [
-  { id: 'f1', type: 'text', label: 'Vorname', name: 'first_name', required: true },
-  { id: 'f2', type: 'text', label: 'Nachname', name: 'last_name' },
-  { id: 'f3', type: 'email', label: 'E-Mail', name: 'email', required: true },
-  { id: 'f4', type: 'phone', label: 'Telefon', name: 'phone' },
-  { id: 'f5', type: 'textarea', label: 'Nachricht', name: 'message' },
-  { id: 'f6', type: 'consent', label: 'Ich stimme der Verarbeitung meiner Daten gemäß Datenschutzerklärung zu.', name: 'consent', required: true },
+  { id: 'f1', type: 'text', label: 'First name', name: 'first_name', required: true },
+  { id: 'f2', type: 'text', label: 'Last name', name: 'last_name' },
+  { id: 'f3', type: 'email', label: 'Email', name: 'email', required: true },
+  { id: 'f4', type: 'phone', label: 'Phone', name: 'phone' },
+  { id: 'f5', type: 'textarea', label: 'Message', name: 'message' },
+  { id: 'f6', type: 'consent', label: 'I agree to the processing of my data in accordance with the privacy policy.', name: 'consent', required: true },
 ];
 
 const RESIZE_SCRIPT = `<script>new ResizeObserver(()=>parent.postMessage({pghlHeight:document.documentElement.scrollHeight},'*')).observe(document.body);</script>`;
@@ -89,12 +89,12 @@ function saveFormFile(app: App, form: any, submissionId: string, f: FormField, v
   // A signature arrives as a plain PNG data URL.
   if (typeof v === 'string' && v.startsWith('data:')) v = { name: 'unterschrift.png', data: v };
   const m = String(v?.data ?? '').match(/^data:([\w/+.-]+);base64,(.+)$/);
-  if (!m) throw bad(`„${f.label}“: Datei fehlt`);
-  if (!FILE_TYPES.test(m[1])) throw bad(`„${f.label}“: Dateityp nicht erlaubt (Bilder, PDF, Office, ZIP, TXT)`);
+  if (!m) throw bad(`„${f.label}“: File missing`);
+  if (!FILE_TYPES.test(m[1])) throw bad(`„${f.label}“: Unsupported file type (use an image, PDF, Office, ZIP or TXT file)`);
   const buf = Buffer.from(m[2], 'base64');
-  if (buf.length > maxBytes) throw bad(`„${f.label}“: Datei größer als ${Math.round(maxBytes / 1024 / (maxBytes >= 1024 * 1024 ? 1024 : 1))} ${maxBytes >= 1024 * 1024 ? 'MB' : 'KB'}`);
+  if (buf.length > maxBytes) throw bad(`„${f.label}“: File exceeds ${Math.round(maxBytes / 1024 / (maxBytes >= 1024 * 1024 ? 1024 : 1))} ${maxBytes >= 1024 * 1024 ? 'MB' : 'KB'}`);
   // The bytes must match the claimed type (an "image" that is really HTML is refused).
-  if (!contentMatches(m[1], buf)) throw bad(`„${f.label}“: Dateiinhalt passt nicht zum Dateityp`);
+  if (!contentMatches(m[1], buf)) throw bad(`„${f.label}“: File contents do not match the file type`);
   const name = String(v.name || 'datei').replace(/[\\/\r\n"]/g, '_').slice(0, 150);
   const row = { id: id(20), location_id: form.location_id, form_id: form.id, submission_id: submissionId, field: f.name, name, mime: m[1], size: buf.length, created_at: now() };
   mkdirSync(formFileDir(app), { recursive: true });
@@ -132,7 +132,7 @@ export function planSubmission(form: any, raw: Record<string, any>): Plan {
     }
     const v = raw[f.name];
     if (isEmpty(v)) {
-      if (f.required && f.type !== 'hidden') throw bad(`Bitte „${f.label}“ ausfüllen`);
+      if (f.required && f.type !== 'hidden') throw bad(`Please complete “${f.label}”`);
       continue;
     }
     if (f.type === 'file' || f.type === 'signature' || f.type === 'hidden') continue;
@@ -203,7 +203,7 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
       const gross = app.services.stripeBuy.grossOf(found.p).gross as number;
       payment = { status: 'pending', product_id: found.p.id, product: found.p.name, amount_cents: gross, currency: found.p.currency };
       answers[label(pay)] = `${found.p.name} – ${centsToMoney(gross, found.p.currency)} (Zahlung offen)`;
-    } else answers[label(pay)] = 'Zahlung nicht eingerichtet';
+    } else answers[label(pay)] = 'Payment is not configured';
   }
   let contactId: string | null = null;
   let mapped: { dealHandled?: boolean; [k: string]: unknown } | undefined;
@@ -212,7 +212,7 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
     // Public input: never changes a stored e-mail address or phone number (services/contacts.ts).
     const { contact } = upsertContact(app, form.location_id, contactInput, { source: `Formular: ${form.name}`, tags, publicInput: true });
     contactId = contact.id;
-    logActivity(app, form.location_id, contact.id, 'form.submitted', `Formular „${form.name}“ ausgefüllt`, { answers });
+    logActivity(app, form.location_id, contact.id, 'form.submitted', `Submitted form “${form.name}”`, { answers });
     mapped = app.services.formMapping?.apply(form, plan, contact.id);
     if (s.pipeline_id && !mapped?.dealHandled) {
       try {
@@ -247,7 +247,7 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
   }
   app.events.emit(form.location_id, 'form.submitted', { contactId, formId: form.id, submission: sub, answers });
   if (scored) app.events.emit(form.location_id, 'form.scored', { contactId, formId: form.id, submissionId: subId, values: submissionMeta.score?.values ?? {}, ending: ending ? { title: ending.title, tag: ending.tag ?? '' } : null });
-  const result = ending || s.show_result ? { title: ending?.title || 'Dein Ergebnis', text: interpolate(ending?.text ?? '', values), redirect_url: ending?.redirect_url ?? '', ...(s.show_result && Object.keys(shown).length ? { values: shown } : {}) } : undefined;
+  const result = ending || s.show_result ? { title: ending?.title || 'Your result', text: interpolate(ending?.text ?? '', values), redirect_url: ending?.redirect_url ?? '', ...(s.show_result && Object.keys(shown).length ? { values: shown } : {}) } : undefined;
   return { ok: true as const, id: sub.id, contactId, ...(result ? { result } : {}), ...(payUrl ? { pay_url: payUrl } : {}) };
 }
 
@@ -314,7 +314,7 @@ export const formsModule: Module = {
       return { ...withUrls(f), capabilities: { captcha: !!captchaKeys(app, f.location_id), stripe: !!app.services.stripeKey?.(f.location_id) } };
     });
     router.post('/api/forms', 'location', (ctx) => {
-      const settingsIn = { submit_text: 'Absenden', thank_you: 'Danke! Wir melden uns in Kürze.', tags: [], notify_team: true, ...(ctx.body.settings ?? {}) };
+      const settingsIn = { submit_text: 'Submit', thank_you: 'Thank you! We will be in touch soon.', tags: [], notify_team: true, ...(ctx.body.settings ?? {}) };
       const fields = ctx.body.fields ? cleanFields(ctx.body.fields, { productOk: productOk(ctx.locationId), mode: modeOf(settingsIn) }) : DEFAULT_FIELDS;
       checkContactFields(fields);
       const settings = cleanFormSettings(settingsIn, fields);
@@ -403,7 +403,7 @@ export const formsModule: Module = {
 
     router.get('/f/:id', 'public', (ctx) => {
       const f = getForm(app, ctx.params.id);
-      if (!f) return html(messagePage('Nicht gefunden', 'Dieses Formular gibt es nicht.'), 404);
+      if (!f) return html(messagePage('Not found', 'This form does not exist.'), 404);
       const embed = ctx.query.get('embed') === '1';
       const s = f.settings ?? {};
       const theme = themeOf(s);
@@ -414,10 +414,10 @@ export const formsModule: Module = {
         ? `${form}${embed ? RESIZE_SCRIPT : ''}`
         : `<div class="wrap"><div class="card" style="${escapeHtml(vars)};background:var(--pf-card);color:var(--pf-text);border-radius:var(--pf-radius);border-color:var(--pf-line)">${s.title ? `<h1>${escapeHtml(s.title)}</h1>` : ''}${s.description ? `<p style="color:var(--pf-muted)">${escapeHtml(s.description)}</p>` : ''}${form}</div></div>${embed ? RESIZE_SCRIPT : ''}`;
       const head = `${pageStyle(s)}<style>body{font-family:${FONTS[theme.font]?.stack ?? FONTS.system.stack};color:${theme.text}}</style>`;
-      return html(publicPage({ title: s.title || f.name, body, head, color: theme.color, embed }));
+      return html(publicPage({ lang: 'en', title: s.title || f.name, body, head, color: theme.color, embed }));
     });
     router.post('/api/public/forms/:id/submit', 'public', async (ctx) => {
-      if (rateLimited(ctx.ip)) throw new HttpError(429, 'Zu viele Anfragen');
+      if (rateLimited(ctx.ip)) throw new HttpError(429, 'Too many requests');
       const f = getForm(app, ctx.params.id);
       if (!f) throw notFound();
       const raw = ctx.body ?? {};

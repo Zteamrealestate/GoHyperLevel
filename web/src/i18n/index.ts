@@ -232,7 +232,7 @@ export const fmtDateTime = (v: string | number | Date, opts?: Intl.DateTimeForma
 export const fmtTime = (v: string | number | Date, opts: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }) => new Date(v).toLocaleTimeString(intlLocale(), opts);
 
 // --- start ------------------------------------------------------------------------------------------------------
-/** First guess before anything is loaded: this device's earlier choice, else the browser's languages. */
+/** First guess before anything is loaded: this device's earlier choice, otherwise English. */
 export function initialLocale(): Locale {
-  return storedLocale() ?? browserLocale();
+  return storedLocale() ?? 'en';
 }

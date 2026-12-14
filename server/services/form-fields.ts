@@ -222,7 +222,7 @@ export function cleanFormSettings(input: Record<string, any>, fields: FormField[
   for (const k of ['show_progress', 'auto_advance', 'show_result'] as const) if (input[k] !== undefined) out[k] = !!input[k];
   if (input.welcome !== undefined) {
     const w = input.welcome;
-    out.welcome = w && (w.title || w.text) ? { title: str(w.title, 'Titel', { max: 160 }), text: str(w.text, 'Text', { max: 1000 }), button: str(w.button, 'Button', { max: 40 }) || 'Los geht’s' } : null;
+    out.welcome = w && (w.title || w.text) ? { title: str(w.title, 'Titel', { max: 160 }), text: str(w.text, 'Text', { max: 1000 }), button: str(w.button, 'Button', { max: 40 }) || 'Start' } : null;
   }
   const known = new Set<string>(['score']);
   for (const f of fields) {
@@ -253,7 +253,7 @@ export function cleanFormSettings(input: Record<string, any>, fields: FormField[
       const max = bound(e?.max);
       if (min !== null && max !== null && min > max) throw bad('Ergebnisse: „von“ ist größer als „bis“');
       const redirect = String(e?.redirect_url ?? '').trim();
-      if (redirect && !/^https?:\/\/[^\s]+$/i.test(redirect)) throw bad('Ergebnisse: Weiterleitung muss mit https:// beginnen');
+      if (redirect && !/^https?:\/\/[^\s]+$/i.test(redirect)) throw bad('Results: redirect URL must start with https://');
       return { var: variable, min, max, title: str(e?.title, 'Titel', { max: 160 }), text: str(e?.text, 'Text', { max: 2000 }), redirect_url: redirect, tag: str(e?.tag, 'Tag', { max: 80 }) };
     });
   }
@@ -278,14 +278,14 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
   switch (f.type) {
     case 'email': {
       const s = one(v).slice(0, 320);
-      if (!EMAIL.test(s)) throw bad(`„${label}“: bitte eine gültige E-Mail-Adresse angeben`);
+      if (!EMAIL.test(s)) throw bad(`„${label}“: please enter a valid email address`);
       return s;
     }
     case 'number': {
       const n = Number(one(v).replace(',', '.'));
-      if (!Number.isFinite(n)) throw bad(`„${label}“: bitte eine Zahl angeben`);
-      if (f.min !== undefined && n < f.min) throw bad(`„${label}“: mindestens ${f.min}`);
-      if (f.max !== undefined && n > f.max) throw bad(`„${label}“: höchstens ${f.max}`);
+      if (!Number.isFinite(n)) throw bad(`„${label}“: please enter a number`);
+      if (f.min !== undefined && n < f.min) throw bad(`„${label}“: minimum ${f.min}`);
+      if (f.max !== undefined && n > f.max) throw bad(`„${label}“: maximum ${f.max}`);
       return String(n);
     }
     case 'rating':
@@ -294,24 +294,24 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
       const lo = f.type === 'rating' ? 1 : f.min ?? (f.type === 'nps' ? 0 : 1);
       const hi = f.type === 'rating' ? f.max ?? 5 : f.max ?? 10;
       const n = Number(one(v));
-      if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`„${label}“: bitte einen Wert von ${lo} bis ${hi} wählen`);
-      if (f.type === 'scale' && f.step && f.step > 1 && (n - lo) % f.step !== 0) throw bad(`„${label}“: ungültiger Wert`);
+      if (!Number.isInteger(n) || n < lo || n > hi) throw bad(`„${label}“: please select a value from ${lo} to ${hi}`);
+      if (f.type === 'scale' && f.step && f.step > 1 && (n - lo) % f.step !== 0) throw bad(`„${label}“: invalid value`);
       return String(n);
     }
     case 'date': {
       const s = one(v);
-      if (!validDate(s)) throw bad(`„${label}“: bitte ein Datum angeben`);
+      if (!validDate(s)) throw bad(`„${label}“: please enter a date`);
       return s;
     }
     case 'date_range': {
       const m = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(one(v));
-      if (!m || !validDate(m[1]) || !validDate(m[2]) || m[1] > m[2]) throw bad(`„${label}“: bitte einen Zeitraum angeben (Von vor Bis)`);
+      if (!m || !validDate(m[1]) || !validDate(m[2]) || m[1] > m[2]) throw bad(`„${label}“: please enter a valid date range with the start before the end`);
       return `${deDate(m[1])} – ${deDate(m[2])}`;
     }
     case 'ranking': {
       const list = (Array.isArray(v) ? v : [v]).map((x) => String(x).trim());
       const opts = f.options ?? [];
-      if (list.length !== opts.length || new Set(list).size !== list.length || !list.every((x) => opts.includes(x))) throw bad(`„${label}“: bitte alle Punkte in eine Reihenfolge bringen`);
+      if (list.length !== opts.length || new Set(list).size !== list.length || !list.every((x) => opts.includes(x))) throw bad(`„${label}“: please rank all items`);
       return list;
     }
     case 'picture_choice':
@@ -320,7 +320,7 @@ export function cleanAnswer(f: FormField, v: unknown): string | string[] {
       const list = (Array.isArray(v) ? v : [v]).map((x) => String(x).trim()).filter(Boolean);
       const multi = f.type === 'picture_choice' && f.multiple;
       if (f.type === 'picture_choice') {
-        if (!list.length || (!multi && list.length > 1) || !list.every((x) => (f.options ?? []).includes(x))) throw bad(`„${label}“: bitte eine Auswahl treffen`);
+        if (!list.length || (!multi && list.length > 1) || !list.every((x) => (f.options ?? []).includes(x))) throw bad(`„${label}“: please select an option`);
         return multi ? list : list[0];
       }
       return list.length > 1 ? list.map((x) => x.slice(0, 1000)) : String(list[0] ?? '').slice(0, 10000);
