@@ -47,6 +47,18 @@ it('translates stock defaults without changing merge fields or customized copy',
   expect(englishStockSettings({ greeting: 'Hallo 👋 Wie können wir helfen?', goodbye: 'My customized goodbye', secret: 'Benachrichtigungen' })).toEqual({ greeting: 'Hi 👋 How can we help?', goodbye: 'My customized goodbye', secret: 'Benachrichtigungen' });
 });
 
+it('translates every shipped helpdesk category while keeping its canonical value', async () => {
+  const { defaultHelpdeskSettings } = await import('../server/services/helpdesk.js');
+  const { setLocale, tr } = await import('../web/src/i18n/index');
+  const raw = defaultHelpdeskSettings().categories;
+  await setLocale('en', { remember: false, also: ['helpdesk'] });
+  try {
+    const options = raw.map((value) => [value, tr('helpdesk')(value)]);
+    expect(options.map(([value]) => value)).toEqual(raw);
+    expect(options.map(([, label]) => label).join(' ')).not.toMatch(/Allgemein|Technik|Rechnung|Reklamation/);
+  } finally { await setLocale('de', { remember: false }); }
+});
+
 it('keeps captured placeholders consistent in every generated activity translation', () => {
   for (const [de, en] of Object.entries(ACTIVITY_TEXT_EN)) expect(en.match(/\{\d+\}/g)?.sort() ?? [], de).toEqual(de.match(/\{\d+\}/g)?.sort() ?? []);
 });

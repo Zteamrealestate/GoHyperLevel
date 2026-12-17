@@ -1,6 +1,6 @@
 # English interface audit
 
-The Z. Real Estate Team deployment was reviewed across all 63 sidebar sections and 191 successfully opened inner/detail tabs, including every Settings tab and the five contact-detail tabs. Proper names, geographic names, customer messages, notes, answers, custom fields and customized wording are retained.
+The Z. Real Estate Team deployment was reviewed across all 63 sidebar sections and 200 successfully opened inner/detail tabs, including every Settings tab and the five contact-detail tabs. Proper names, geographic names, customer messages, notes, answers, custom fields and customized wording are retained.
 
 The audit identified raw German tab labels in Attribution, Surveys and the Profit Calculator; generated contact sources and activity summaries; automatic channel contact names; Trash dependency summaries; the stock team-chat channel name and topic; default project names and helpdesk category labels; and default push, chat, telephone and SEPA template text.
 
@@ -14,4 +14,4 @@ The audit identified raw German tab labels in Attribution, Surveys and the Profi
 
 ## Validation
 
-Production build and type checking pass. The catalog audit has no findings. Sixty-two focused tests cover language handling, historical contact activities, canonical source preservation, forms, push defaults, voice defaults, SEPA templates and undo UI behavior. Live verification confirmed the screenshot contact, the corrected inner-tab labels and the stock settings. All 63 main sections were rechecked after deployment; the follow-up also corrected inbox placeholder names and Consent channel labels.
+Production build and type checking pass. The catalog audit has no findings. Sixty-three focused tests cover language handling, historical contact activities, canonical source preservation, forms, push defaults, voice defaults, SEPA templates and undo UI behavior. Live verification confirmed the screenshot contact, the corrected inner-tab labels and the stock settings. All 63 main sections were rechecked after deployment; the follow-up also corrected inbox placeholder names and Consent channel labels.
