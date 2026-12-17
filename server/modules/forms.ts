@@ -1,3 +1,4 @@
+import { upgradeContentField } from '../services/form-fields.js';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { App, Module } from '../core/app.js';
@@ -60,6 +61,7 @@ function runtimeOf(app: App, f: { id?: string; location_id: string; fields: Form
 export function getForm(app: App, formId: string) {
   const f: any = parseJson(app.db.get('SELECT * FROM forms WHERE id = ?', formId), ['fields', 'settings']);
   // Not part of the stored form (and not serialised): captcha key and product, for the page renderer.
+  if (f) f.fields = f.fields.map(upgradeContentField);
   if (f) Object.defineProperty(f, 'runtime', { value: runtimeOf(app, f), enumerable: false, writable: true, configurable: true });
   return f;
 }
@@ -125,7 +127,7 @@ export function planSubmission(form: any, raw: Record<string, any>): Plan {
   const cleaned = new Map<string, string | string[]>();
   let pay: FormField | undefined;
   for (const f of reached) {
-    if (['heading', 'page_break', 'calculator'].includes(f.type)) continue;
+    if (['heading', 'image', 'page_break', 'calculator'].includes(f.type)) continue;
     if (f.type === 'payment') {
       pay = f;
       continue;
@@ -164,7 +166,7 @@ export function storeSubmission(app: App, plan: Plan, meta: { ip?: string } = {}
   // Fields mapped to a company, deal or custom object (modules/form-mapping.ts): checked now, written once the contact exists.
   app.services.formMapping?.check(form, plan);
   for (const f of reached) {
-    if (['heading', 'page_break', 'payment'].includes(f.type)) continue;
+    if (['heading', 'image', 'page_break', 'payment'].includes(f.type)) continue;
     if (f.type === 'calculator') {
       answers[label(f)] = formatValue(calculators[f.id] ?? 0, f.format);
       continue;

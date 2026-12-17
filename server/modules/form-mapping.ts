@@ -65,7 +65,7 @@ const PROTECTED = ['id', 'location_id', 'owner_id', 'assigned_to', 'lifecycle_st
 /** Property types a visitor cannot fill (a team member, an uploaded file). */
 const NO_FORM_TYPES = ['user', 'file'];
 /** Field types without an answer that could go anywhere. */
-const NO_ANSWER = ['heading', 'page_break', 'payment', 'file', 'signature'];
+const NO_ANSWER = ['heading', 'image', 'page_break', 'payment', 'file', 'signature'];
 const TARGET_LABEL: Record<MapTarget, string> = { company: 'Firma', opportunity: 'Deal', object: 'Objekt' };
 
 const schema = (app: App): ObjectSchema => app.services.objectSchema;
