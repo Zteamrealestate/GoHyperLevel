@@ -13,6 +13,27 @@
     <!--ios-head-->
     <script src="/boot-guard.js"></script>
     <script src="/theme-boot.js"></script>
+  <style id="submission-pdf-button">
+td a[href^="/api/forms/"][href*="/submissions/"][href*="/pdf?"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 68px;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 7px 16px;
+  border-radius: 7px;
+  background: #1761d1;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+td a[href^="/api/forms/"][href*="/submissions/"][href*="/pdf?"]:hover { background: #104bac; }
+td a[href^="/api/forms/"][href*="/submissions/"][href*="/pdf?"]:focus-visible { outline: 2px solid #1761d1; outline-offset: 3px; }
+</style>
   </head>
   <body>
     <div id="root"></div>
