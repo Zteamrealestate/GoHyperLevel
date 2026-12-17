@@ -199,7 +199,7 @@ describe('KI-Telefonagent', () => {
     const greet = await hook('voice', { CallSid: sid, From: '+4917011111', To: TWILIO_NUMBER, CallStatus: 'ringing' });
     expect(greet.status).toBe(200);
     expect(greet.text).toContain(`<Gather input="speech" language="de-DE" speechTimeout="auto" timeout="6" action="http://localhost/hooks/twilio/voice-ai/${loc}?t=0" method="POST" actionOnEmptyResult="true" bargeIn="true">`);
-    expect(greet.text).toContain('<Say voice="Google.de-DE-Neural2-F" language="de-DE">Guten Tag, Sie sprechen mit dem digitalen Assistenten von Testfirma. Wie kann ich Ihnen helfen?</Say>');
+    expect(greet.text).toContain('<Say voice="Google.de-DE-Neural2-F" language="de-DE">Hello, you are speaking with the digital assistant at Testfirma. How can I help you?</Say>');
     expect(greet.text).not.toContain('<Dial');
     expect(callBySid(sid)).toMatchObject({ answered: 1, reason: 'ai', status: 'in-progress' });
 

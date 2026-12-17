@@ -1,3 +1,4 @@
+import { englishSystemResponse } from '../i18n/system-english.js';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { performance } from 'node:perf_hooks';
 import type { Duplex } from 'node:stream';
@@ -287,6 +288,7 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   if (translate && body && typeof body === 'object' && typeof (body as { ai_problem?: unknown }).ai_problem === 'string') {
     body = { ...(body as object), ai_problem: dataText((body as { ai_problem: string }).ai_problem, lang as DataLang, AI_PROBLEM_TEXTS) };
   }
+  if (lang === 'en') body = englishSystemResponse(body, (res.req as IncomingMessage | undefined)?.url?.split('?')[0] ?? '');
   const json = JSON.stringify(body ?? null);
   void sendBody(res, status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }, json);
 }

@@ -504,7 +504,8 @@ export function ContactDetail({ id }: { id: string }) {
   if (!c) return <Spinner />;
 
   const save = async (patch: any) => {
-    const r = await act(() => api.patch(`/api/contacts/${id}`, patch), t('Gespeichert'));
+    const payload = patch.source !== undefined && patch.source === c.source && c.source_raw ? { ...patch, source: c.source_raw } : patch;
+    const r = await act(() => api.patch(`/api/contacts/${id}`, payload), t('Gespeichert'));
     if (r) setData({ ...c, ...r });
   };
   const isMain = (k: string) => (CONTACT_MAIN_FIELDS as readonly string[]).includes(k);

@@ -1,3 +1,4 @@
+import { englishStockText } from '../i18n/system-english.js';
 import type { App, LocationRow, Module } from '../core/app.js';
 import { parseJson } from '../core/db.js';
 import { HttpError, bad, notFound, num, str, text, type Ctx } from '../core/http.js';
@@ -38,7 +39,7 @@ import type { Tool } from './mcp.js';
  */
 
 export const DEFAULT_GREETING =
-  'Hallo, Sie haben {{location.name}} erreicht. Gerade ist leider niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton Ihren Namen und Ihre Nummer – wir rufen zurück.';
+  englishStockText('Hallo, Sie haben {{location.name}} erreicht. Gerade ist leider niemand erreichbar. Bitte hinterlassen Sie nach dem Signalton Ihren Namen und Ihre Nummer – wir rufen zurück.');
 
 export interface TelephonySettings {
   account_sid: string;

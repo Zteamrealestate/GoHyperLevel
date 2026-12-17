@@ -288,7 +288,7 @@ export const metaChannelsModule: Module = {
       const c2 = again ? getContact(app, loc, again.contact_id) : undefined;
       if (c2) return c2;
       const label = CHANNEL_LABEL[e.channel];
-      const name = profile.name || (profile.username ? `@${profile.username}` : `${label}-Kontakt`);
+      const name = profile.name || (profile.username ? `@${profile.username}` : `${label} contact`);
       const c = upsertContact(app, loc, { name, ...(profile.username ? { custom: { instagram: `@${profile.username}` } } : {}) }, { source: label, tags: [e.channel] }).contact;
       link(loc, e.channel, e.from, c.id, profile.username ? `@${profile.username}` : name, e.account);
       return c;

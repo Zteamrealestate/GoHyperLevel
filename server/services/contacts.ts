@@ -1,3 +1,4 @@
+import { englishActivity } from '../i18n/system-english.js';
 import { rmSync } from 'node:fs';
 import type { App } from '../core/app.js';
 import { parseJson } from '../core/db.js';
@@ -72,7 +73,7 @@ export function contactVars(c: Contact | undefined) {
 }
 
 export function logActivity(app: App, locationId: string, contactId: string | null, type: string, summary: string, data: Record<string, any> = {}) {
-  app.db.insert('activities', { id: id(), location_id: locationId, contact_id: contactId, type, summary, data, created_at: now() });
+  app.db.insert('activities', { id: id(), location_id: locationId, contact_id: contactId, type, summary: englishActivity(type, summary), data, created_at: now() });
   if (contactId) app.db.run('UPDATE contacts SET last_activity_at = ? WHERE id = ?', now(), contactId);
 }
 

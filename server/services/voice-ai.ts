@@ -1,3 +1,4 @@
+import { englishStockSettings, englishStockText } from '../i18n/system-english.js';
 import { bad, num, str } from '../core/http.js';
 import { hmInTz } from '../core/time.js';
 import { normalizePhone } from '../core/util.js';
@@ -51,8 +52,8 @@ export interface VoiceAiSettings {
   goodbye: string;
 }
 
-export const DEFAULT_GREETING = 'Guten Tag, Sie sprechen mit dem digitalen Assistenten von {{location.name}}. Wie kann ich Ihnen helfen?';
-export const DEFAULT_GOODBYE = 'Vielen Dank für Ihren Anruf. Auf Wiederhören!';
+export const DEFAULT_GREETING = englishStockText('Guten Tag, Sie sprechen mit dem digitalen Assistenten von {{location.name}}. Wie kann ich Ihnen helfen?');
+export const DEFAULT_GOODBYE = englishStockText('Vielen Dank für Ihren Anruf. Auf Wiederhören!');
 
 export function defaultVoiceSettings(): VoiceAiSettings {
   return {
@@ -82,7 +83,7 @@ export function defaultVoiceSettings(): VoiceAiSettings {
 /** Stored settings over the defaults (unknown keys dropped). */
 export function withVoiceDefaults(stored: Partial<VoiceAiSettings> | null | undefined): VoiceAiSettings {
   const d = defaultVoiceSettings();
-  const s = { ...d, ...(stored ?? {}) } as Record<string, unknown>;
+  const s = englishStockSettings({ ...d, ...(stored ?? {}) }) as Record<string, unknown>;
   return Object.fromEntries(Object.keys(d).map((k) => [k, s[k]])) as unknown as VoiceAiSettings;
 }
 
