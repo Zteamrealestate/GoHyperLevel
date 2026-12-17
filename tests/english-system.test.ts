@@ -34,6 +34,14 @@ it('localizes an old conversation placeholder even when its contact source is no
   expect(englishSystemResponse(value, '/api/conversations').first_name).toBe('Instagram contact');
 });
 
+it('displays the untouched default project in English without changing custom project names', () => {
+  const raw = [{ id: 'p', is_default: 1, name: 'Allgemein', description: 'Aufgaben ohne eigenes Projekt' }, { id: 'c', is_default: 0, name: 'Für Müller', description: 'Custom description' }];
+  const view = englishSystemResponse(raw, '/api/pm/projects');
+  expect(view[0]).toMatchObject({ name: 'General', description: 'Tasks without a separate project' });
+  expect(view[1]).toEqual(raw[1]);
+  expect(raw[0].name).toBe('Allgemein');
+});
+
 it('translates stock defaults without changing merge fields or customized copy', () => {
   for (const [de, en] of Object.entries(STOCK_TEXT_EN)) expect(en.match(/\{\{[^}]+\}\}/g)?.sort() ?? []).toEqual(de.match(/\{\{[^}]+\}\}/g)?.sort() ?? []);
   expect(englishStockSettings({ greeting: 'Hallo 👋 Wie können wir helfen?', goodbye: 'My customized goodbye', secret: 'Benachrichtigungen' })).toEqual({ greeting: 'Hi 👋 How can we help?', goodbye: 'My customized goodbye', secret: 'Benachrichtigungen' });

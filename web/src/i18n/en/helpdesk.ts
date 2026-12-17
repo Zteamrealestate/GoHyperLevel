@@ -7,6 +7,10 @@ import type { Catalog } from '../registry';
  * Pipeline, stage, team and category names are the account's own data.
  */
 export default {
+  'Allgemein': 'General',
+  'Technik': 'Technical',
+  'Reklamation': 'Complaint',
+
   // shared: priorities, channels, SLA chip
   Niedrig: 'Low',
   Normal: 'Normal',

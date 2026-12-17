@@ -369,7 +369,7 @@ export function HelpdeskSettings() {
                 </Field>
               </MoreFields>
               <Field label={t('Kategorien (Komma-getrennt)')}>
-                <Input value={s.categories.join(', ')} onChange={(v) => setS({ ...s, categories: v.split(',').map((x: string) => x.trim()).filter(Boolean) })} />
+                <Input value={s.categories.map((c: string) => t(c)).join(', ')} onChange={(v) => setS({ ...s, categories: v.split(',').map((x: string) => x.trim()).filter(Boolean).map((label: string) => s.categories.find((raw: string) => t(raw) === label) ?? label) })} />
               </Field>
               {saveBtn}
             </div>
@@ -403,7 +403,7 @@ export function HelpdeskSettings() {
                     return (
                       <div key={i} className="row" style={{ alignItems: 'center', marginBottom: 6 }}>
                         <div className="grow">
-                          <Select value={r.category} onChange={(v) => setR({ category: v })} placeholder={t('Kategorie')} options={s.categories} />
+                          <Select value={r.category} onChange={(v) => setR({ category: v })} placeholder={t('Kategorie')} options={s.categories.map((c: string) => [c, t(c)] as [string, string])} />
                         </div>
                         <div className="grow">
                           <Select value={r.team_id} onChange={(v) => setR({ team_id: v })} placeholder="Team" options={teams.map((tk: any) => [tk.id, tk.name])} />
@@ -468,7 +468,7 @@ export function HelpdeskSettings() {
                     <Select value={s.email_to_ticket.priority} onChange={(v) => set('email_to_ticket', { priority: v })} options={PRIOS.map(([k, l]) => [k, t(l)] as [string, string])} />
                   </Field>
                   <Field label={t('Kategorie')}>
-                    <Select value={s.email_to_ticket.category} onChange={(v) => set('email_to_ticket', { category: v })} placeholder="–" options={s.categories} />
+                    <Select value={s.email_to_ticket.category} onChange={(v) => set('email_to_ticket', { category: v })} placeholder="–" options={s.categories.map((c: string) => [c, t(c)] as [string, string])} />
                   </Field>
                 </div>
                 <Check checked={s.email_to_ticket.include_imported} onChange={(v) => set('email_to_ticket', { include_imported: v })} label={t('Auch E-Mails aus der Postfach-Synchronisation (IMAP) prüfen – ab jetzt, keine alten Mails')} />
@@ -659,7 +659,7 @@ export function TicketStep({ step, set }: { step: any; set: (p: any) => void }) 
             <Select value={step.priority ?? 'normal'} onChange={(v) => set({ priority: v })} options={m.priorities.map(([k, l]: [string, string]) => [k, t(l)] as [string, string])} />
           </Field>
           <Field label={t('Kategorie')}>
-            <Select value={step.category} onChange={(v) => set({ category: v })} placeholder="–" options={m.categories} />
+            <Select value={step.category} onChange={(v) => set({ category: v })} placeholder="–" options={m.categories.map((c: string) => [c, t(c)] as [string, string])} />
           </Field>
           <Field label="Team">
             <Select value={step.team_id} onChange={(v) => set({ team_id: v })} placeholder={t('nach Regeln')} options={m.teams.map((tk: any) => [tk.id, tk.name])} />
@@ -714,7 +714,7 @@ export function TicketTriggerFilter({ type, config, set }: { type: string; confi
           <Select value={config.priority} onChange={(v) => set({ priority: v })} placeholder={t('jede')} options={m.priorities.map(([k, l]: [string, string]) => [k, t(l)] as [string, string])} />
         </Field>
         <Field label={t('Kategorie')}>
-          <Select value={config.category} onChange={(v) => set({ category: v })} placeholder={t('jede')} options={m.categories} />
+          <Select value={config.category} onChange={(v) => set({ category: v })} placeholder={t('jede')} options={m.categories.map((c: string) => [c, t(c)] as [string, string])} />
         </Field>
         {m.pipelines.length > 1 && (
           <Field label="Pipeline">

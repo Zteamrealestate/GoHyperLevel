@@ -48,18 +48,21 @@ function englishKids(text: string): string { return text.replace(/weitere Eintr√
 export function englishSystemResponse<T>(body: T, path: string): T {
   const settings = /^\/api\/(?:settings|me|locations?|telephony|voice-ai|voice|contact-push|sepa)(?:\/|$)/.test(path);
   const chat = /^\/api\/team-chat/.test(path);
-  const walk = (value: any): any => {
-    if (Array.isArray(value)) return value.map(walk);
+  const walk = (value: any, container = ''): any => {
+    if (Array.isArray(value)) return value.map((x) => walk(x, container));
     if (!value || typeof value !== 'object' || Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return value;
     const out: Record<string, any> = Object.create(null);
     for (const [key, v] of Object.entries(value)) {
       // Notes, messages, code and custom fields may contain any language by design.
       if (['custom', 'data', 'answers', 'notes', 'messages', 'content', 'html', 'code'].includes(key)) { out[key] = v; continue; }
-      if (key === 'source' && typeof v === 'string') { out[key] = englishSource(v); if (out[key] !== v) out.source_raw = v; }
+      if (key === 'name' && v === 'Allgemein' && (value.is_default === 1 || value.is_default === true || container === 'projects')) out[key] = 'General';
+      else if (key === 'project_name' && v === 'Allgemein') out[key] = 'General';
+      else if (key === 'description' && v === 'Aufgaben ohne eigenes Projekt' && (value.is_default || container === 'projects')) out[key] = 'Tasks without a separate project';
+      else if (key === 'source' && typeof v === 'string') { out[key] = englishSource(v); if (out[key] !== v) out.source_raw = v; }
       else if (key === 'summary' && typeof v === 'string' && typeof value.type === 'string' && 'contact_id' in value) out[key] = englishActivity(value.type, v);
       else if (key === 'kids_text' && typeof v === 'string') out[key] = englishKids(v);
       else if ((settings && SETTINGS_FIELDS.has(key) || chat && key === 'topic') && typeof v === 'string') out[key] = englishStockText(v);
-      else out[key] = walk(v);
+      else out[key] = walk(v, key);
     }
     if (/^(Instagram|Messenger|Facebook|WhatsApp|Telegram)-Kontakt$/.test(out.first_name ?? '') && !out.last_name && /^(instagram|messenger|facebook|whatsapp|telegram)$/i.test(value.source || value.last_channel || '')) { out.first_name = out.first_name.replace(/-Kontakt$/, ' contact'); if (out.name === value.first_name) out.name = out.first_name; }
     return out;
