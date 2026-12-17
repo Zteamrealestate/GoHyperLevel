@@ -1,6 +1,6 @@
 import type { App, Module } from '../core/app.js';
 import { notFound } from '../core/http.js';
-import { formatInTz } from '../core/time.js';
+import { layoutText } from '../services/canvas-text.js';
 import { A4, Page, latin, pdfOf } from '../services/creator-pdf.js';
 import type { Tool } from './mcp.js';
 import { mappingSummary } from './form-mapping.js';
@@ -39,33 +39,63 @@ export function submissionPdf(app: App, sub: Row): Buffer {
     page = new Page();
     pages.push(page);
     page.rect(0, 0, A4.w, 8, { fill: '#1e3a8a' });
-    page.text(A4.w - 60, A4.h - 40, latin(`${loc.name} · ${form?.name ?? 'Formular'} · Seite ${pages.length}`), 8.5, { color: '#94a3b8', anchor: 'end' });
+    page.text(A4.w - 60, A4.h - 40, latin(`${loc.name} · ${form?.name ?? 'Form'} · Page ${pages.length}`), 8.5, { color: '#94a3b8', anchor: 'end' });
     y = 52;
   };
-  const lines = (s: string, size: number) => Math.max(1, s.split('\n').reduce((n, part) => n + Math.ceil(Math.max(1, part.length) / Math.max(12, Math.floor(W / (size * 0.52)))), 0));
+  // The canvas uses 96 dpi. Two canvas units become 1.5 PDF points.
+  const border = { stroke: '#b8cde0', sw: 2 };
+  const bottom = A4.h - 70;
+  const pad = 10;
   const block = (label: string, value: string) => {
-    const v = latin(value || '–');
-    const need = 16 + lines(v, 10.5) * 10.5 * 1.4 + 10;
-    if (y + need > A4.h - 70) fresh();
-    y += page.para(L, y, latin(label), W, 9.5, { bold: true, color: '#475569' });
-    y += page.para(L, y + 2, v, W, 10.5) + 10;
-    page.line(L, y - 5, L + W, y - 5, { stroke: '#e2e8f0' });
+    const wrap = (text: string, bold: boolean) =>
+      layoutText(latin(text || '–'), 13, { maxWidth: W - 2 * pad, bold, lineHeight: 1.4 }).lines;
+    const questions = wrap(label, true);
+    const answers = wrap(value, false);
+    const lh = 13 * 1.4;
+    const height = 4 * pad + (questions.length + answers.length) * lh;
+    if (y + height > bottom && y > 52) fresh();
+    // Keep each question with its answer when possible. Split oversized rows at line boundaries.
+    const row = (lines: string[], question: boolean) => {
+      let i = 0;
+      while (i < lines.length) {
+        const reserve = question ? 2 * pad + lh : 0;
+        const count = Math.floor((bottom - y - 2 * pad - reserve) / lh);
+        if (count < 1) {
+          fresh();
+          continue;
+        }
+        const chunk = lines.slice(i, i + count);
+        const h = 2 * pad + chunk.length * lh;
+        page.rect(L, y, W, h, question ? { ...border, fill: '#eff7ff' } : border);
+        chunk.forEach((line, j) => page.text(L + pad, y + pad + j * lh, line, 13, {
+          bold: question, color: question ? '#244664' : '#0f172a',
+        }));
+        y += h;
+        i += chunk.length;
+      }
+    };
+    row(questions, true);
+    row(answers, false);
+    y += 12;
   };
   fresh();
-  page.text(L, y, latin(form?.name ?? 'Formular'), 19, { bold: true, color: '#1e3a8a' });
-  y += 30;
+  y += page.para(L, y, latin(form?.name ?? 'Form'), W, 19, { bold: true, color: '#1e3a8a' }) + 6;
+  const received = new Intl.DateTimeFormat('en-CA', {
+    timeZone: loc.timezone, month: 'long', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short',
+  }).format(new Date(sub.created_at)).replace(/[\u202f\u00a0]/g, ' ');
   const who = contact ? [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.email : '';
-  const head = [`Eingegangen am ${formatInTz(sub.created_at, loc.timezone, { weekday: undefined })} Uhr`, who ? `Kontakt: ${who}${contact?.email && who !== contact.email ? ` (${contact.email})` : ''}` : '', `Einsendung ${sub.id}`].filter(Boolean).join('\n');
-  y += page.para(L, y, latin(head), W, 10, { color: '#64748b' }) + 14;
+  const head = [`Received: ${received}`, who ? `Contact: ${who}${contact?.email && who !== contact.email ? ` (${contact.email})` : ''}` : '', `Submission ID: ${sub.id}`].filter(Boolean).join('\n');
+  y += page.para(L, y, latin(head), W, 12, { color: '#64748b' }) + 14;
   for (const [k, v] of Object.entries(data)) block(k, answerText(v));
   const extra: [string, unknown][] = [
-    ['Punkte', meta.score],
-    ['Ergebnis', meta.result],
-    ['Seite', meta.page],
-    ['Quelle', [meta.utm_source, meta.utm_campaign].filter(Boolean).join(' / ')],
+    ['Score', meta.score],
+    ['Result', meta.result],
+    ['Page', meta.page],
+    ['Source', [meta.utm_source, meta.utm_campaign].filter(Boolean).join(' / ')],
   ];
   for (const [k, v] of extra) if (v !== undefined && v !== null && v !== '') block(k, answerText(v));
-  return pdfOf(pages, { title: `${form?.name ?? 'Formular'} – Einsendung` });
+  return pdfOf(pages, { title: `${form?.name ?? 'Form'} – Submission` });
 }
 
 
@@ -111,18 +141,18 @@ export const formPdfModule: Module = {
     app.services.mcpTools = [...(app.services.mcpTools ?? []), ...FORM_TOOLS];
     app.router.get('/api/forms/:id/submissions/:sid/pdf', 'location', (ctx) => {
       const sub = app.db.get<Row>('SELECT * FROM form_submissions WHERE id = ? AND form_id = ? AND location_id = ?', ctx.params.sid, ctx.params.id, ctx.locationId);
-      if (!sub) throw notFound('Einsendung nicht gefunden');
+      if (!sub) throw notFound('Submission not found');
       const day = sub.created_at.slice(0, 10);
       return {
         __raw: true,
         status: 200,
-        headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="einsendung-${day}-${sub.id.slice(0, 8)}.pdf"`, 'cache-control': 'private, no-store' },
+        headers: { 'content-type': 'application/pdf', 'content-disposition': `inline; filename="submission-${day}-${sub.id.slice(0, 8)}.pdf"`, 'cache-control': 'private, no-store' },
         body: submissionPdf(app, sub),
       };
     });
     app.router.get('/api/forms/:id/submissions/:sid', 'location', (ctx) => {
       const sub = app.db.get<Row>('SELECT * FROM form_submissions WHERE id = ? AND form_id = ? AND location_id = ?', ctx.params.sid, ctx.params.id, ctx.locationId);
-      if (!sub) throw notFound('Einsendung nicht gefunden');
+      if (!sub) throw notFound('Submission not found');
       return { ...sub, data: parse(sub.data), meta: parse(sub.meta), pdf_url: `/api/forms/${sub.form_id}/submissions/${sub.id}/pdf` };
     });
   },
