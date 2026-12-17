@@ -35,7 +35,7 @@ describe('form submission PDF', () => {
     const r = await t.api.raw(`/api/forms/${formId}/submissions/${subId}/pdf`, { headers: { cookie: t.api.cookie, 'x-location-id': t.api.location } });
     expect(r.status).toBe(200);
     expect(r.headers.get('content-type')).toBe('application/pdf');
-    expect(r.headers.get('content-disposition')).toMatch(/einsendung-\d{4}-\d\d-\d\d-/);
+    expect(r.headers.get('content-disposition')).toMatch(/submission-\d{4}-\d\d-\d\d-/);
     const buf = Buffer.from(await r.arrayBuffer());
     expect(buf.subarray(0, 5).toString()).toBe('%PDF-');
     expect(buf.length).toBeGreaterThan(800);
