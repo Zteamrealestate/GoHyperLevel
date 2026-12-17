@@ -218,9 +218,13 @@ export function directChannel(app: App, ctx: Ctx, userIds: string[]): ChannelRow
   return ch;
 }
 
-/** "#allgemein" for a sub-account that has no channel yet. */
+/** English name for the untouched built-in general channel; custom channels keep their names. */
 export function ensureDefaultChannel(app: App, ctx: Ctx) {
   if (isBot(ctx) || !ctx.user || ctx.scope === 'read') return;
+  app.db.run(`UPDATE teamchat_channels SET name = 'general', topic = 'Everything for the team', updated_at = ?
+    WHERE location_id = ? AND kind = 'public' AND name = 'allgemein' AND topic = 'Alles fürs Team'
+      AND created_by IS NULL AND created_by_name = 'HyperLevel'
+      AND NOT EXISTS (SELECT 1 FROM teamchat_channels other WHERE other.location_id = ? AND lower(other.name) = 'general')`, now(), ctx.locationId, ctx.locationId);
   if (app.db.get(`SELECT 1 AS x FROM teamchat_channels WHERE location_id = ? AND kind IN ('public', 'private')`, ctx.locationId)) return;
   const ch: ChannelRow = { id: id(), location_id: ctx.locationId, kind: 'public', name: 'general', topic: 'Everything for the team', dm_key: null, created_by: null, created_by_name: 'HyperLevel', slack_mirror: 0, archived_at: null, last_message_at: null, created_at: now(), updated_at: now() };
   app.db.insert('teamchat_channels', ch);

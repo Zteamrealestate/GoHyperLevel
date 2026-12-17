@@ -115,7 +115,7 @@ export function ContactConsent({ contactId }: { contactId: string }) {
         {Object.entries(data.channels as Record<string, any>).map(([ch, s]) => (
           <div key={ch} className="card" style={{ padding: 12, margin: 0 }}>
             <div className="row" style={{ justifyContent: 'space-between' }}>
-              <strong>{s.channel_label}</strong>
+              <strong>{t(s.channel_label)}</strong>
               <StatusBadge status={s.status} />
             </div>
             {(s.reason || s.since) && (

@@ -61,7 +61,7 @@ export function englishSystemResponse<T>(body: T, path: string): T {
       else if ((settings && SETTINGS_FIELDS.has(key) || chat && key === 'topic') && typeof v === 'string') out[key] = englishStockText(v);
       else out[key] = walk(v);
     }
-    if (/^(Instagram|Messenger|Facebook|WhatsApp|Telegram)-Kontakt$/.test(out.first_name ?? '') && !out.last_name && /^(instagram|messenger|facebook|whatsapp|telegram)$/i.test(value.source ?? '')) { out.first_name = out.first_name.replace(/-Kontakt$/, ' contact'); if (out.name === value.first_name) out.name = out.first_name; }
+    if (/^(Instagram|Messenger|Facebook|WhatsApp|Telegram)-Kontakt$/.test(out.first_name ?? '') && !out.last_name && /^(instagram|messenger|facebook|whatsapp|telegram)$/i.test(value.source || value.last_channel || '')) { out.first_name = out.first_name.replace(/-Kontakt$/, ' contact'); if (out.name === value.first_name) out.name = out.first_name; }
     return out;
   };
   return walk(body);
