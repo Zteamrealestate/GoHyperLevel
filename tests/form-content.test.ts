@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './helpers.js';
 import { sanitizeHtml } from '../server/services/wiki-markdown.js';
+import { upgradeContentField } from '../server/services/form-fields.js';
 import { buildScreens } from '../server/services/form-logic.js';
 
 describe('form header and image content', () => {
@@ -27,6 +28,14 @@ describe('form header and image content', () => {
     const subs = (await t.api.get(`/api/forms/${form.id}/submissions`)).data;
     expect(subs[0].data).not.toHaveProperty('A home');
     expect(subs[0].data).not.toHaveProperty('Buyer offer');
+  });
+  it('reads older encoded headers and images without exposing their metadata as text', () => {
+    const header = upgradeContentField({ id: 'h', type: 'heading', name: 'header', label: 'ZH1:[["span",{"font-weight":"bold"},"",["span",{"font-size":"21px"},"","OFFER TIME!"]]]' });
+    expect(header.html).toContain('font-weight:bold');
+    expect(header.html).toContain('font-size:21px');
+    expect(header.label).toBe('OFFER TIME!');
+    const image = upgradeContentField({ id: 'i', type: 'heading', name: 'image', label: 'ZI1:["/uploads/home.png",53,"center",""]' });
+    expect(image).toMatchObject({ type: 'image', src: '/uploads/home.png', image_width: 53, image_align: 'center' });
   });
   it('rejects active HTML, unsafe URLs, event handlers and CSS while keeping presentation', () => {
     const safe = sanitizeHtml('<script>alert(1)</script><svg onload="alert(1)"></svg><img src=x onerror=alert(1)><a href="jav&#x61;script:alert(1)" onclick="alert(1)">Click</a><span style="font-size:13.5pt;background-image:url(https://evil.test);color:#ff0000;position:fixed">Text</span>', 'form');

@@ -40,9 +40,13 @@ export function FieldOptions({ field, setField, capabilities, fields = [], varia
   return (
     <div className="fd">
       {ty === 'image' && (
-        <Field label={t('Bild')}>
-          <ImagePicker value={field.src ?? ''} onChange={(src) => setField({ src })} />
-        </Field>
+        <>
+          <Field label={t('Bild')}>
+            <ImagePicker value={field.src ?? ''} onChange={(src) => setField({ src })} />
+          </Field>
+          <Field label={t('Bildbreite (%)')}><Input type="number" min={10} max={100} value={field.image_width ?? 100} onChange={(v) => setField({ image_width: Number(v) })} /></Field>
+          <Field label={t('Bildausrichtung')}><Select value={field.image_align ?? 'center'} onChange={(image_align) => setField({ image_align })} options={['left', 'center', 'right'].map((v) => [v, t(v)] as [string, string])} /></Field>
+        </>
       )}
       {ASKED(ty) && (
         <Field label={t('Hinweis unter der Frage (optional)')}>

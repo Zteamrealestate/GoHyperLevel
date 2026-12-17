@@ -1,3 +1,4 @@
+import { escapeHtml } from '../core/template.js';
 import { sanitizeHtml } from './wiki-markdown.js';
 import { bad, str } from '../core/http.js';
 import { RULE_OPS, buildScreens, formulaVars, parseFormula, FormulaError, resolveTarget, varName, type Ending, type FormMode } from './form-logic.js';
@@ -51,6 +52,8 @@ export interface FormField {
   images?: string[];
   /** Display-only image URL; label supplies its alternative text. */
   src?: string;
+  image_width?: number;
+  image_align?: 'left' | 'center' | 'right';
   /** Sanitized formatted header content. */
   html?: string;
   multiple?: boolean;
@@ -107,10 +110,35 @@ export function cleanRule(r: any, what: string): Rule | null {
   return { op: r.op, value: str(r.value, what, { max: 200 }) };
 }
 
+/** Read the content encoding used by older form editor customizations without changing stored data. */
+export function upgradeContentField(field: FormField): FormField {
+  if (!field || field.type !== 'heading' || !/^(ZH1:|ZI1:)/.test(field.label)) return field;
+  try {
+    const data = JSON.parse(field.label.slice(4));
+    if (field.label.startsWith('ZI1:') && Array.isArray(data)) return {
+      ...field, type: 'image', label: String(data[3] || ''), src: cleanUrl(data[0]), required: false,
+      image_width: intIn(data[1], 10, 100, 100), image_align: ['left', 'right'].includes(data[2]) ? data[2] : 'center',
+    };
+    let nodes = 0;
+    const render = (node: any, depth = 0): string => {
+      if (++nodes > 2000 || depth > 30) return '';
+      if (typeof node === 'string') return escapeHtml(node);
+      if (!Array.isArray(node)) return '';
+      if (typeof node[0] !== 'string') return node.map((n) => render(n, depth + 1)).join('');
+      const tag = /^[a-z][a-z0-9]*$/.test(node[0]) ? node[0] : 'span';
+      const style = node[1] && typeof node[1] === 'object' && !Array.isArray(node[1]) ? Object.entries(node[1]).map(([k, v]) => `${k}:${v}`).join(';') : '';
+      return `<${tag} style="${escapeHtml(style)}">${node.slice(2).map((n) => render(n, depth + 1)).join('')}</${tag}>`;
+    };
+    const html = sanitizeHtml(render(data), 'form');
+    return { ...field, label: html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500), html, required: false };
+  } catch { return field; }
+}
+
 /** The editor's field list → fields the platform understands. Throws a German message for the first thing that cannot work. */
 export function cleanFields(input: unknown, ctx: CleanContext = {}): FormField[] {
   if (!Array.isArray(input)) throw bad('Felder fehlen');
-  const fields: FormField[] = input.slice(0, MAX_FIELDS).map((f: any, i) => {
+  const fields: FormField[] = input.slice(0, MAX_FIELDS).map((raw: any, i) => {
+    const f: any = upgradeContentField(raw);
     const type: FieldType = (FIELD_TYPES as readonly string[]).includes(f?.type) ? f.type : 'text';
     const out: FormField = {
       id: String(f?.id || `f${i + 1}`).replace(/[^\w-]/g, '_').slice(0, 40),
@@ -134,6 +162,8 @@ export function cleanFields(input: unknown, ctx: CleanContext = {}): FormField[]
     if (type === 'heading' && f?.html) out.html = sanitizeHtml(str(f.html, 'Header', { max: 20000 }), 'form');
     if (type === 'image') {
       out.src = cleanUrl(f?.src);
+      out.image_width = intIn(f?.image_width, 10, 100, 100);
+      out.image_align = f?.image_align === 'left' || f?.image_align === 'right' ? f.image_align : 'center';
       out.required = false;
     }
     if (type === 'rating') out.max = intIn(f?.max, 3, 10, 5);
