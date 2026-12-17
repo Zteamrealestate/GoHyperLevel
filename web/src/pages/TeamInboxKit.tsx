@@ -83,7 +83,7 @@ const VIEW_ORDER: [string, IconName][] = [
 // German labels below (and the ones the server sends in meta.views/statuses/priorities) are message ids of the inbox catalog.
 const FALLBACK_LABEL: Record<string, string> = { all: 'Alle', open: 'Offen', mine: 'Mir zugewiesen', unassigned: 'Nicht zugewiesen', team: 'Team', waiting: 'Wartet auf Kontakt', done: 'Erledigt', snoozed: 'Zurückgestellt', sla: 'SLA gefährdet', mentions: 'Erwähnungen' };
 export const PRIORITY_LABEL: Record<string, string> = { low: 'Niedrig', normal: 'Normal', high: 'Hoch', urgent: 'Dringend' };
-export const STATUS_LABEL: Record<string, string> = { open: 'Offen', waiting: 'Wartet', closed: 'Erledigt' };
+export const STATUS_LABEL: Record<string, string> = { open: 'Offen', waiting: 'Wartet auf Kontakt', closed: 'Erledigt' };
 
 // --- small helpers ------------------------------------------------------------------------------------------------
 
@@ -465,7 +465,7 @@ export function ThreadBar({ convId, st, meta, onChanged, snoozeKey }: { convId: 
       <div className="tx-seg" role="group" aria-label={t('Status')} data-tour="inbox-status">
         {meta.statuses.map(([k, label]) => (
           <button key={k} type="button" className={st.status === k ? 'on' : ''} aria-pressed={st.status === k} onClick={() => st.status !== k && run(() => api.post(`${base}/status`, { status: k }))} title={k === 'closed' ? t('Taste E') : undefined}>
-            {k === 'waiting' ? t('Wartet') : t(label)}
+            {k === 'waiting' ? t('Wartet auf Kontakt') : t(label)}
           </button>
         ))}
       </div>
