@@ -29,6 +29,11 @@ it('only localizes known system fields and keeps raw sources available for editi
   expect(body.source).toBe('Formular: Buyer');
 });
 
+it('localizes an old conversation placeholder even when its contact source is not selected by the inbox query', () => {
+  const value = Object.assign(Object.create(null), { first_name: 'Instagram-Kontakt', last_name: '', last_channel: 'instagram', contact_id: 'c' });
+  expect(englishSystemResponse(value, '/api/conversations').first_name).toBe('Instagram contact');
+});
+
 it('translates stock defaults without changing merge fields or customized copy', () => {
   for (const [de, en] of Object.entries(STOCK_TEXT_EN)) expect(en.match(/\{\{[^}]+\}\}/g)?.sort() ?? []).toEqual(de.match(/\{\{[^}]+\}\}/g)?.sort() ?? []);
   expect(englishStockSettings({ greeting: 'Hallo 👋 Wie können wir helfen?', goodbye: 'My customized goodbye', secret: 'Benachrichtigungen' })).toEqual({ greeting: 'Hi 👋 How can we help?', goodbye: 'My customized goodbye', secret: 'Benachrichtigungen' });
@@ -78,5 +83,10 @@ describe('English API views of legacy activity', () => {
     expect(raw.activities.find((a: any) => a.id === 'legacy_form').summary).toBe('Formular „Buyer form“ ausgefüllt');
     const dashboard = (await t.api.get('/api/dashboard', { 'x-pghl-lang': 'en' })).data;
     expect(dashboard.sources.some((s: any) => s.source === 'Form: Buyer form')).toBe(true);
+  });  it('renames only the untouched built-in German team channel', async () => {
+    t.app.db.insert('teamchat_channels', { id: 'legacy_general', location_id: t.api.location, kind: 'public', name: 'allgemein', topic: 'Alles fürs Team', dm_key: null, created_by: null, created_by_name: 'HyperLevel', slack_mirror: 0, archived_at: null, last_message_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+    const channels = (await t.api.get('/api/team-chat/channels', { 'x-pghl-lang': 'en' })).data.channels;
+    expect(channels.find((c: any) => c.id === 'legacy_general')).toMatchObject({ name: 'general', topic: 'Everything for the team' });
   });
+
 });
