@@ -17,7 +17,7 @@ import { deliverEmail } from '../services/messaging.js';
 const DAYS = 30;
 const MAX_BYTES = 50_000;
 /** Never kept in a draft nor filled in again: consent must be given anew, the rest is not the visitor's typing (or sensitive). */
-const NOT_KEPT = new Set(['file', 'signature', 'payment', 'consent', 'hidden', 'calculator', 'heading', 'page_break']);
+const NOT_KEPT = new Set(['file', 'signature', 'payment', 'consent', 'hidden', 'calculator', 'heading', 'image', 'page_break']);
 const keptNames = (fields: any[]) => [...new Set(fields.filter((x) => !NOT_KEPT.has(String(x?.type ?? ''))).map((x) => String(x?.name ?? '')).filter(Boolean))];
 
 const stamp = new Map<string, number[]>();

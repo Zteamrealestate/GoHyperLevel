@@ -60,8 +60,8 @@ export interface Screen {
   fields: FormField[];
 }
 
-const isContent = (f: FormField) => f.type === 'heading';
-export const isInput = (f: FormField) => !['heading', 'page_break', 'hidden'].includes(f.type);
+const isContent = (f: FormField) => ['heading', 'image'].includes(f.type);
+export const isInput = (f: FormField) => !['heading', 'image', 'page_break', 'hidden'].includes(f.type);
 
 /**
  * What the visitor sees one after the other. Classic: a screen per page (page breaks split them). One question at a time: a screen per

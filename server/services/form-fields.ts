@@ -1,3 +1,4 @@
+import { sanitizeHtml } from './wiki-markdown.js';
 import { bad, str } from '../core/http.js';
 import { RULE_OPS, buildScreens, formulaVars, parseFormula, FormulaError, resolveTarget, varName, type Ending, type FormMode } from './form-logic.js';
 
@@ -7,7 +8,7 @@ import { RULE_OPS, buildScreens, formulaVars, parseFormula, FormulaError, resolv
  */
 
 export const FIELD_TYPES = [
-  'text', 'email', 'phone', 'textarea', 'select', 'radio', 'checkbox', 'date', 'number', 'hidden', 'consent', 'file', 'page_break', 'heading',
+  'text', 'email', 'phone', 'textarea', 'select', 'radio', 'checkbox', 'date', 'number', 'hidden', 'consent', 'file', 'page_break', 'heading', 'image',
   'rating', 'nps', 'scale', 'signature', 'date_range', 'ranking', 'picture_choice', 'payment', 'calculator',
 ] as const;
 export type FieldType = (typeof FIELD_TYPES)[number];
@@ -48,6 +49,10 @@ export interface FormField {
   labels?: [string, string];
   /** Picture choice: one image address per option; several answers allowed. */
   images?: string[];
+  /** Display-only image URL; label supplies its alternative text. */
+  src?: string;
+  /** Sanitized formatted header content. */
+  html?: string;
   multiple?: boolean;
   /** Scoring: points per option of a choice (label → points); weight of a numeric answer in the score. */
   points?: Record<string, number>;
@@ -126,6 +131,11 @@ export function cleanFields(input: unknown, ctx: CleanContext = {}): FormField[]
       return rule && goto ? [{ ...rule, goto }] : [];
     });
     if (jumps.length) out.jumps = jumps;
+    if (type === 'heading' && f?.html) out.html = sanitizeHtml(str(f.html, 'Header', { max: 20000 }), 'form');
+    if (type === 'image') {
+      out.src = cleanUrl(f?.src);
+      out.required = false;
+    }
     if (type === 'rating') out.max = intIn(f?.max, 3, 10, 5);
     if (type === 'scale' || type === 'nps') {
       const lo = type === 'nps' ? 0 : intIn(f?.min, -100, 100, 1);

@@ -9,7 +9,7 @@ function flush(){
   var body=JSON.stringify({s:SESS,e:evq.splice(0,60)});
   try{navigator.sendBeacon('/api/public/forms/'+CFG.id+'/track',new Blob([body],{type:'application/json'}))}catch(x){}}
 // the questions of a screen the visitor can answer
-function inputs(i){return [].slice.call($.steps[i].querySelectorAll('.pf-q:not([hidden]):not([data-type=heading]):not([data-type=hidden])'))}
+function inputs(i){return [].slice.call($.steps[i].querySelectorAll('.pf-q:not([hidden]):not([data-type=heading]):not([data-type=image]):not([data-type=hidden])'))}
 function left(){
   if($.sub||!$.started)return;
   var q=inputs($.cur)[0];

@@ -50,7 +50,7 @@ export interface Aggregates {
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
 export function assemble(fields: FormField[], a: Aggregates) {
-  const asked = fields.filter((f) => !['heading', 'page_break', 'hidden'].includes(f.type));
+  const asked = fields.filter((f) => !['heading', 'image', 'page_break', 'hidden'].includes(f.type));
   const rows = asked.map((f, i) => {
     const views = a.views[f.id] ?? 0;
     const answered = a.answered[f.id] ?? 0;

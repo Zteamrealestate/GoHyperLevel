@@ -12,7 +12,7 @@ import { WordPressPluginCard } from './WordPressPlugin';
 import { useIntent } from '../onboarding/plan';
 
 // Typeform depth (field options, jumps, templates, design, scoring, analytics) loads when the editor needs it.
-const { FieldOptions, JumpsEditor, TemplateGallery } = lazyPages(() => import('./FormFields'), 'FieldOptions', 'JumpsEditor', 'TemplateGallery');
+const { FieldOptions, JumpsEditor, TemplateGallery, HeaderEditor } = lazyPages(() => import('./FormFields'), 'FieldOptions', 'JumpsEditor', 'TemplateGallery', 'HeaderEditor');
 // Company/deal/object mapping of a field (behind "Weitere Felder" in Einfach-Modus).
 const { FormMapPicker } = lazyPages(() => import('./FormMapping'), 'FormMapPicker');
 const { FlowPanel, ScoringPanel, DesignPanel, SecurityPanel, FormAnalytics, SubmissionExtras } = lazyPages(() => import('./FormDesign'), 'FlowPanel', 'ScoringPanel', 'DesignPanel', 'SecurityPanel', 'FormAnalytics', 'SubmissionExtras');
@@ -32,6 +32,7 @@ const TYPES: [string, string][] = [
   ['file', 'Datei-Upload'],
   ['hidden', 'Verstecktes Feld'],
   ['heading', 'Überschrift'],
+  ['image', 'Bild'],
   ['page_break', '— Seitenumbruch (Umfrage) —'],
   ['rating', 'Bewertung (Sterne)'],
   ['nps', 'Weiterempfehlung (NPS 0–10)'],
@@ -74,7 +75,7 @@ const OPS: [string, string][] = [
 function ShowIf({ field, fields, onChange }: { field: any; fields: any[]; onChange: (v: any) => void }) {
   const t = useT('forms');
   const c = field.show_if;
-  const others = fields.filter((x) => x.id !== field.id && !['heading', 'page_break', 'file', 'signature', 'payment', 'calculator'].includes(x.type));
+  const others = fields.filter((x) => x.id !== field.id && !['heading', 'image', 'page_break', 'file', 'signature', 'payment', 'calculator'].includes(x.type));
   const src = others.find((x) => x.name === c?.field);
   if (!c)
     return (
@@ -280,12 +281,12 @@ export function FormEditor({ id }: { id: string }) {
                 <Field label={t('Typ')}>
                   <Select value={field.type} onChange={(v) => setField(sel, { type: v })} options={TYPES.map(([k, l]) => [k, t(l)] as [string, string])} />
                 </Field>
-                {field.type !== 'page_break' && (
-                  <Field label={field.type === 'heading' ? t('Text') : t('Beschriftung')}>
+                {!['page_break', 'heading'].includes(field.type) && (
+                  <Field label={field.type === 'image' ? t('Alternativtext') : t('Beschriftung')}>
                     <Input value={field.label} onChange={(v) => setField(sel, { label: v })} />
                   </Field>
                 )}
-                {!['page_break', 'heading'].includes(field.type) && (
+                {!['page_break', 'heading', 'image'].includes(field.type) && (
                   <>
                     <Field label={t('Speichern in')} hint={t('Kontaktfeld, eigenes Feld – oder nur in der Einsendung')}>
                       <Select value={mapOptions.some((m) => m[0] === field.name) ? field.name : ''} onChange={(v) => setField(sel, { name: v || `feld_${sel + 1}` })} placeholder={t('Nur Einsendung')} options={mapOptions} />
@@ -306,20 +307,30 @@ export function FormEditor({ id }: { id: string }) {
                     </PageSuspense>
                   </>
                 )}
+                {field.type === 'heading' && (
+                  <PageSuspense key={`header-${field.id}`}>
+                    <HeaderEditor field={field} setField={(p) => setField(sel, p)} />
+                  </PageSuspense>
+                )}
+                {field.type === 'image' && (
+                  <PageSuspense key={`image-${field.id}`}>
+                    <FieldOptions field={field} setField={(p) => setField(sel, p)} />
+                  </PageSuspense>
+                )}
                 {field.type !== 'page_break' && (
                   // Einfach-Modus: placeholder, key, conditions and jumps of the field behind one toggle
-                  <MoreFields key={field.id} id="form-field" values={[field.type !== 'hidden' && field.placeholder, field.show_if, field.jumps, s.mapping?.fields?.[field.id]]}>
-                    {!['heading'].includes(field.type) && !mapOptions.some((m) => m[0] === field.name) && (
+                  <MoreFields key={`options-${field.id}`} id="form-field" values={[field.type !== 'hidden' && field.placeholder, field.show_if, field.jumps, s.mapping?.fields?.[field.id]]}>
+                    {!['heading', 'image'].includes(field.type) && !mapOptions.some((m) => m[0] === field.name) && (
                       <Field label={t('Feld-Schlüssel')}>
                         <Input value={field.name} onChange={(v) => setField(sel, { name: v })} />
                       </Field>
                     )}
-                    {!['heading', 'hidden'].includes(field.type) && !ONLY_NAMED.includes(field.type) && (
+                    {!['heading', 'image', 'hidden'].includes(field.type) && !ONLY_NAMED.includes(field.type) && (
                       <Field label={field.type === 'file' ? t('Erlaubte Dateitypen (leer = Bilder, PDF, Office, ZIP)') : t('Platzhalter')}>
                         <Input value={field.placeholder} onChange={(v) => setField(sel, { placeholder: v })} />
                       </Field>
                     )}
-                    {!['heading'].includes(field.type) && (
+                    {!['heading', 'image'].includes(field.type) && (
                       <PageSuspense key={`m${field.id}`}>
                         <FormMapPicker formId={id} field={field} s={s} setS={setS} />
                       </PageSuspense>

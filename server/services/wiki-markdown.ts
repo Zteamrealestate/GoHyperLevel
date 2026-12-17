@@ -816,7 +816,33 @@ function readTag(html: string, i: number): Tag | null {
  * Keeps only allow-listed tags, attributes and class names, drops script-like elements with their content,
  * escapes everything else and closes what is left open. Linear time; input of any origin is fine.
  */
-export function sanitizeHtml(html: string): string {
+/** Form header formatting uses the same parser with a smaller tag set and bounded presentation styles. */
+const formStyle: AttrRule = (v) => {
+  const checks: Record<string, RegExp> = {
+    'font-family': /^[a-zA-Z0-9 ,"'-]{1,100}$/,
+    'font-size': /^(?:[8-9]|[1-8][0-9]|9[0-6])(?:\.5)?(?:px|pt)$/,
+    color: /^(?:#[a-f0-9]{3,8}|[a-z]{1,20}|rgba?\([0-9.,% ]{1,40}\))$/i,
+    'background-color': /^(?:#[a-f0-9]{3,8}|[a-z]{1,20}|rgba?\([0-9.,% ]{1,40}\))$/i,
+    'text-align': /^(left|center|right|justify)$/,
+    'line-height': /^(1|1\.15|1\.5|2|2\.5|3)$/,
+    'margin-left': /^(0|40|80|120|160|200)px$/,
+    'font-weight': /^(normal|bold|[1-9]00)$/,
+    'font-style': /^(normal|italic)$/,
+    'text-decoration': /^(none|underline|line-through|underline line-through)$/,
+  };
+  return v.split(';').flatMap((part) => {
+    const at = part.indexOf(':');
+    const key = part.slice(0, at).trim().toLowerCase();
+    const value = part.slice(at + 1).trim();
+    return at > 0 && checks[key]?.test(value) ? [`${key}:${value}`] : [];
+  }).join(';') || null;
+};
+const FORM_ALLOWED: typeof ALLOWED = Object.fromEntries(
+  ['p', 'div', 'span', 'br', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'b', 'strong', 'i', 'em', 'u', 's', 'del', 'mark', 'ul', 'ol', 'li', 'blockquote', 'sub', 'sup'].map((tag) => [tag, { style: formStyle }]),
+);
+FORM_ALLOWED.a = { href, title: short, style: formStyle };
+FORM_ALLOWED.font = { face: (v) => /^[a-zA-Z0-9 ,"'-]{1,100}$/.test(v) ? v : null, size: (v) => /^[1-7]$/.test(v) ? v : null, color: (v) => /^(#[a-f0-9]{3,8}|[a-z]{1,20})$/i.test(v) ? v : null };
+export function sanitizeHtml(html: string, profile: 'wiki' | 'form' = 'wiki'): string {
   const src = String(html ?? '');
   let lower: string | undefined;
   let out = '';
@@ -859,7 +885,7 @@ export function sanitizeHtml(html: string): string {
       i = e < 0 ? src.length : e + 1;
       continue;
     }
-    const rules = ALLOWED[tag.name];
+    const rules = (profile === 'form' ? FORM_ALLOWED : ALLOWED)[tag.name];
     if (!rules) continue; // unknown tag: dropped, its text content stays
     if (tag.closing) {
       const at = stack.lastIndexOf(tag.name);

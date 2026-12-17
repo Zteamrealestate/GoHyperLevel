@@ -1,3 +1,4 @@
+import { sanitizeHtml } from './wiki-markdown.js';
 import { escapeHtml } from '../core/template.js';
 import type { FormField } from './form-fields.js';
 import { buildScreens, clientSpec, leanSpec, type FormMode } from './form-logic.js';
@@ -96,7 +97,8 @@ function control(f: FormField, rt: FormRuntime, tf: boolean): string {
 
 function question(f: FormField, rt: FormRuntime, tf: boolean): string {
   const id = escapeHtml(f.id);
-  if (f.type === 'heading') return `<div class="pf-q pf-heading" data-id="${id}" data-name="${escapeHtml(f.name)}" data-type="heading"><h2>${escapeHtml(f.label)}</h2></div>`;
+  if (f.type === 'heading') return `<div class="pf-q pf-heading" data-id="${id}" data-name="${escapeHtml(f.name)}" data-type="heading">${f.html ? `<div class="pf-header-content">${sanitizeHtml(f.html, 'form')}</div>` : `<h2>${escapeHtml(f.label)}</h2>`}</div>`;
+  if (f.type === 'image') return `<div class="pf-q pf-image" data-id="${id}" data-name="${escapeHtml(f.name)}" data-type="image">${f.src ? `<img src="${escapeHtml(f.src)}" alt="${escapeHtml(f.label)}" loading="lazy" style="display:block;max-width:100%;height:auto;margin-inline:auto">` : ''}</div>`;
   if (f.type === 'hidden') return `<div class="pf-q" data-id="${id}" data-name="${escapeHtml(f.name)}" data-type="hidden">${control(f, rt, tf)}</div>`;
   const needsLabel = !(f.type === 'consent' || (f.type === 'checkbox' && !(f.options ?? []).length));
   // Fields with their own input get a real <label for>; groups of buttons are labelled by a heading-like element.

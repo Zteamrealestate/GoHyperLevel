@@ -26,7 +26,7 @@ $.raw=raw;
 
 function check(q,r){
   var t=q.getAttribute('data-type');
-  if(q.hidden||t==='heading')return'';
+  if(q.hidden||t==='heading'||t==='image')return'';
   var v=r[q.getAttribute('data-name')];
   if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return q.getAttribute('data-req')==='1'?'Bitte ausfüllen.':'';
   if(t==='email'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v)))return'Bitte eine gültige E-Mail-Adresse angeben.';

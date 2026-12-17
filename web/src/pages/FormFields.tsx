@@ -9,7 +9,7 @@ import { tr, useT } from '../i18n';
 
 const SCORABLE = ['select', 'radio', 'checkbox', 'picture_choice'];
 const NUMERIC = ['number', 'rating', 'nps', 'scale'];
-const ASKED = (t: string) => !['heading', 'page_break', 'hidden', 'calculator'].includes(t);
+const ASKED = (t: string) => !['heading', 'image', 'page_break', 'hidden', 'calculator'].includes(t);
 
 // German labels (message ids of the forms catalog), shown through t()
 export const RULE_OPS: [string, string][] = [
@@ -39,6 +39,11 @@ export function FieldOptions({ field, setField, capabilities, fields = [], varia
   const [open, setOpen] = useState(false);
   return (
     <div className="fd">
+      {ty === 'image' && (
+        <Field label={t('Bild')}>
+          <ImagePicker value={field.src ?? ''} onChange={(src) => setField({ src })} />
+        </Field>
+      )}
       {ASKED(ty) && (
         <Field label={t('Hinweis unter der Frage (optional)')}>
           <Input value={field.hint} onChange={(v) => setField({ hint: v })} maxLength={300} />
@@ -190,7 +195,7 @@ function targets(fields: any[], index: number, mode: string): [string, string][]
   const t = tr('forms');
   const out: [string, string][] = [];
   if (mode === 'typeform') {
-    for (const f of fields.slice(index + 1)) if (!['heading', 'page_break', 'hidden'].includes(f.type)) out.push([f.id, f.label || f.name]);
+    for (const f of fields.slice(index + 1)) if (!['heading', 'image', 'page_break', 'hidden'].includes(f.type)) out.push([f.id, f.label || f.name]);
   } else {
     // Pages as the server numbers them: the non-empty stretches between page breaks, counted from 1.
     const pages: { first: string }[][] = [[]];
@@ -213,7 +218,7 @@ function targets(fields: any[], index: number, mode: string): [string, string][]
 
 export function JumpsEditor({ field, index, fields, mode, onChange }: { field: any; index: number; fields: any[]; mode: string; onChange: (jumps: any[]) => void }) {
   const t = useT('forms');
-  if (['heading', 'page_break', 'hidden', 'calculator', 'payment', 'file', 'signature'].includes(field.type)) return null;
+  if (['heading', 'image', 'page_break', 'hidden', 'calculator', 'payment', 'file', 'signature'].includes(field.type)) return null;
   const jumps: any[] = field.jumps ?? [];
   const opts = targets(fields, index, mode);
   const set = (i: number, patch: any) => onChange(jumps.map((j, k) => (k === i ? { ...j, ...patch } : j)));
@@ -330,3 +335,5 @@ export function TemplateGallery({ onClose }: { onClose: () => void }) {
   );
 }
 
+
+export { HeaderEditor } from './FormHeader';

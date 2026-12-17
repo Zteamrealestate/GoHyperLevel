@@ -6,7 +6,7 @@ var root=$.root,hint=root.querySelector('.pf-hintkey'),AUTO={radio:1,picture_cho
 $.on('pick',function(q){
   var t=q.getAttribute('data-type');
   if(!CFG.auto||!AUTO[t]||(t==='picture_choice'&&q.querySelector('input[type=checkbox]')))return;
-  if($.steps[$.cur].querySelectorAll('.pf-q:not([hidden]):not([data-type=heading]):not([data-type=hidden])').length!==1)return;
+  if($.steps[$.cur].querySelectorAll('.pf-q:not([hidden]):not([data-type=heading]):not([data-type=image]):not([data-type=hidden])').length!==1)return;
   setTimeout($.next,300)});
 $.on('show',function(i,dir){
   if(dir===0&&!CFG.standalone)return;
