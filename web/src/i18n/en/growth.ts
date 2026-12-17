@@ -2,6 +2,10 @@ import type { Catalog } from '../registry';
 
 /** English – pages/LeadScoring.tsx, pages/Attribution.tsx, pages/Project.tsx, pages/Docs.tsx, pages/HealthScore.tsx. */
 export default {
+  'Bericht': 'Report',
+  'Werbung: CPL & ROAS': 'Ads: CPL & ROAS',
+  'Tracking & Werbekonten': 'Tracking & ad accounts',
+
   'ist': 'is',
   'ist nicht': 'is not',
   'enthält': 'contains',

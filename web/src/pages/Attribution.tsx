@@ -1,17 +1,18 @@
+import { englishSource } from '../../../server/i18n/source-text';
 import { useEffect, useState } from 'react';
 import { api, currentLocation, dt, euro, money } from '../api';
 import { Icon } from '../icons';
 import { Badge, Check, CodeBox, Empty, Field, Input, PageHead, Select, Spinner, Stat, Tabs, Textarea, act, navigate, useLoad } from '../ui';
 import { AdsAccounts, AdsReport, RangePicker, ymd } from './Ads';
 import { PageSuspense, lazyPages } from '../lazy';
-import { useT } from '../i18n';
+import { getLocale, useT } from '../i18n';
 import { SortableGrid } from '../sortable/Sortable';
 
 const { GoogleConversions } = lazyPages(() => import('./AdsConversions'), 'GoogleConversions');
 
 /** Attribution: where leads, deals and revenue come from (report, ads, tracking settings), plus the contact card and list filter. */
 
-export const srcLabel = (v: string | null | undefined) => (v === 'direct' ? '(direkt)' : v === '(none)' ? '(keins)' : v || '(unbekannt)');
+export const srcLabel = (v: string | null | undefined) => (v === 'direct' ? '(direkt)' : v === '(none)' ? '(keins)' : v ? getLocale() === 'en' ? englishSource(v) : v : '(unbekannt)');
 const KIND: Record<string, string> = { visit: 'Besuch', form: 'Formular', booking: 'Termin', chat: 'Chat', purchase: 'Kauf', buy: 'Kauf' };
 const GROUPS: [string, string][] = [
   ['source', 'Quelle'],
@@ -33,9 +34,9 @@ export function Attribution({ tab }: { tab?: string }) {
       <PageHead title="Attribution" sub={tx('Woher Leads, Kunden und Umsatz kommen – erster und letzter Kontaktpunkt, ganz ohne Fremd-Tracking.')} />
       <Tabs
         tabs={[
-          ['report', 'Bericht'],
-          ['ads', 'Werbung: CPL & ROAS'],
-          ['settings', 'Tracking & Werbekonten'],
+          ['report', tx('Bericht')],
+          ['ads', tx('Werbung: CPL & ROAS')],
+          ['settings', tx('Tracking & Werbekonten')],
         ]}
         value={t}
         onChange={(v) => navigate(`attribution/${v}`)}

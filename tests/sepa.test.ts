@@ -197,7 +197,7 @@ describe('collection runs', () => {
     expect(run).toMatchObject({ status: 'draft', kind: 'debit', exec_date: date, tx_count: 2, total_cents: 14280, has_xml: false });
     expect(run.items.every((x: any) => x.notify_status === 'sent' && x.status === 'draft')).toBe(true);
     const mail = t.app.db.get<{ subject: string; body: string }>(`SELECT subject, body FROM messages WHERE contact_id = ? AND source = 'SEPA-Vorabankündigung'`, cA)!;
-    expect(mail.subject).toContain('Vorabankündigung');
+    expect(mail.subject).toContain('Advance notice: SEPA direct debit');
     expect(mail.body).toContain(mA.reference);
     expect(mail.body).toContain(CREDITOR);
     expect(mail.body).toContain('DE89 •••• 3000');

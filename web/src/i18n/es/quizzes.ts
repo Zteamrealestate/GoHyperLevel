@@ -2,6 +2,9 @@ import type { Catalog } from '../registry';
 
 /** Spanish – pages/Quizzes.tsx, pages/Certificates.tsx, pages/QuizReviews.tsx, pages/Surveys.tsx. */
 export default {
+  'Zufriedenheit (CSAT)': 'Satisfacción (CSAT)',
+  'Weiterempfehlung (NPS)': 'Recomendación (NPS)',
+
   'Eine richtige Antwort': 'Una respuesta correcta',
   'Mehrere richtige Antworten': 'Varias respuestas correctas',
   'Wahr oder falsch': 'Verdadero o falso',

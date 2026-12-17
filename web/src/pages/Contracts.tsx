@@ -275,7 +275,7 @@ function SendContract({ contract, onClose, onSent }: { contract: any; onClose: (
         </button>
       }
     >
-      <Tabs tabs={[['email', 'E-Mail'], ['sms', 'SMS']]} value={channel} onChange={setChannel} />
+      <Tabs tabs={[['email', tx('E-Mail')], ['sms', 'SMS']]} value={channel} onChange={setChannel} />
       {channel === 'email' && (
         <Field label={tx('Betreff')}>
           <Input value={subject} onChange={setSubject} />
