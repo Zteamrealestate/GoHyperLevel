@@ -147,7 +147,7 @@ export function NewTicket({ onClose, onSaved, initial = {} }: { onClose: () => v
               <Select value={f.priority} onChange={(v) => setF({ ...f, priority: v })} options={m.priorities.map(([k, l]: [string, string]) => [k, t(l)] as [string, string])} />
             </Field>
             <Field label={t('Kategorie')}>
-              <Select value={f.category} onChange={(v) => setF({ ...f, category: v })} placeholder="–" options={m.categories} />
+              <Select value={f.category} onChange={(v) => setF({ ...f, category: v })} placeholder="–" options={m.categories.map((c: string) => [c, t(c)] as [string, string])} />
             </Field>
             <Field label="Team" tour="ticket-team">
               <Select value={f.team_id} onChange={(v) => setF({ ...f, team_id: v })} placeholder={t('– automatisch –')} options={m.teams.map((tk: any) => [tk.id, tk.name])} />
@@ -342,7 +342,7 @@ function TicketList() {
           </div>
         )}
         <div style={{ width: 150 }}>
-          <Select value={f.category} onChange={(v) => set({ category: v })} placeholder={t('Alle Kategorien')} options={m.categories} />
+          <Select value={f.category} onChange={(v) => set({ category: v })} placeholder={t('Alle Kategorien')} options={m.categories.map((c: string) => [c, t(c)] as [string, string])} />
         </div>
         <div style={{ width: 160 }}>
           <Select value={f.sla} onChange={(v) => set({ sla: v })} placeholder={t('SLA: alle')} options={[['at_risk', t('Gefährdet')], ['warning', t('Läuft bald ab')], ['breached', t('Überschritten')]]} />
@@ -433,7 +433,7 @@ function TicketList() {
                     </strong>
                     <div className="muted small">
                       {tk.contact_name || t('ohne Kontakt')}
-                      {tk.category ? ` · ${tk.category}` : ''}
+                      {tk.category ? ` · ${t(tk.category)}` : ''}
                       {tk.source ? ` · ${t(tk.source)}` : ''}
                       {tk.tags.slice(0, 3).map((x: string) => (
                         <span key={x} className="tag" style={{ marginLeft: 6 }}>
@@ -973,7 +973,7 @@ export function TicketDetail({ id }: { id: string }) {
                 <Select value={tk.priority} onChange={(v) => patch({ priority: v })} options={m.priorities.map(([k, l]: [string, string]) => [k, t(l)] as [string, string])} />
               </Field>
               <Field label={t('Kategorie')}>
-                <Select value={tk.category} onChange={(v) => patch({ category: v })} placeholder="–" options={[...new Set([...m.categories, ...(tk.category ? [tk.category] : [])])]} />
+                <Select value={tk.category} onChange={(v) => patch({ category: v })} placeholder="–" options={[...new Set<string>([...m.categories, ...(tk.category ? [tk.category] : [])])].map((c) => [c, t(c)] as [string, string])} />
               </Field>
             </div>
             <Field label={t('Zuständig')}>
