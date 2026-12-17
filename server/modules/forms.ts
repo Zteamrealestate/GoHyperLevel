@@ -1,3 +1,4 @@
+import { upgradeContentField } from '../services/form-fields.js';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import type { App, Module } from '../core/app.js';
@@ -60,6 +61,7 @@ function runtimeOf(app: App, f: { id?: string; location_id: string; fields: Form
 export function getForm(app: App, formId: string) {
   const f: any = parseJson(app.db.get('SELECT * FROM forms WHERE id = ?', formId), ['fields', 'settings']);
   // Not part of the stored form (and not serialised): captcha key and product, for the page renderer.
+  if (f) f.fields = f.fields.map(upgradeContentField);
   if (f) Object.defineProperty(f, 'runtime', { value: runtimeOf(app, f), enumerable: false, writable: true, configurable: true });
   return f;
 }
