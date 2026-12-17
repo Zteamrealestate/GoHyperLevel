@@ -159,11 +159,38 @@ export function addTimeline(app: App, c: ConvRow, type: string, o: { userId?: st
   return { ...row, mentions: o.mentions ?? [], data: o.data ?? {}, edited_at: null };
 }
 
+// Localize generated history on read so previous events work without rewriting the audit trail.
+export function englishInboxEvent(type: string, body: string): string {
+  if (type === 'note' || !body) return body;
+  const labels: Record<string, string> = {
+    Offen: 'Open', 'Wartet auf Kontakt': 'Waiting for contact', Erledigt: 'Done',
+    Niedrig: 'Low', Normal: 'Normal', Hoch: 'High', Dringend: 'Urgent',
+    'Neue Nachricht': 'New message', 'Antwort gesendet': 'Reply sent',
+    'Zurückstellen abgelaufen': 'Snooze expired', 'hat geantwortet': 'Replied',
+    'Zuständig am Kontakt': 'Contact owner', 'Geringste Auslastung': 'Least busy',
+    Reihum: 'Round robin', Zuweisungsregel: 'Assignment rule', Automatik: 'Automatic',
+    Antwort: 'Reply', niemand: 'Nobody',
+  };
+  const label = (value: string) => Object.hasOwn(labels, value) ? labels[value] : value;
+  if (type === 'snooze') return body.replace(/^Zurückgestellt bis /, 'Snoozed until ').replace(/^Zurückstellen aufgehoben$/, 'Snooze cancelled');
+  if (type === 'auto' && body === 'Neu zugewiesen, weil die bisherige Person abwesend ist') return 'Reassigned because the previous owner is away';
+  if (type === 'sla') return body.replace(/^Erste Antwort überfällig \(fällig /, 'First response overdue (due ').replace(/^Weitere Antwort überfällig \(fällig /, 'Next response overdue (due ');
+  if (!['status', 'priority', 'assigned'].includes(type)) return body;
+  const [change, ...details] = body.split(' · ');
+  const reason = label(details.join(' · ')).replace(/^Keine Antwort seit (\d+) Tagen$/, 'No reply for $1 days').replace(/^Regel „(.*)“$/, 'Rule “$1”');
+  const [from, to] = change.split(' → ');
+  if (!to) return body;
+  const suffix = reason ? ' · ' + reason : '';
+  if (type === 'assigned') return label(from) + ' → ' + (to === 'niemand' ? 'Nobody' : to) + suffix;
+  const prefix = type === 'priority' ? 'Priority' : 'Status';
+  return prefix + ': ' + label(from.replace(/^(Status|Priorität|Priority): /, '')) + ' → ' + label(to) + suffix;
+}
+
 export function timeline(app: App, c: ConvRow, limit = 300): TimelineRow[] {
   return app.db
     .all<any>('SELECT * FROM inbox_timeline WHERE conversation_id = ? AND location_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?', c.id, c.location_id, limit)
     .reverse()
-    .map((r) => ({ ...r, mentions: safe(r.mentions, []), data: safe(r.data, {}) }));
+    .map((r) => ({ ...r, body: englishInboxEvent(r.type, r.body), mentions: safe(r.mentions, []), data: safe(r.data, {}) }));
 }
 const safe = <T>(s: unknown, fallback: T): T => {
   try {
