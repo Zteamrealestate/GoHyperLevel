@@ -272,9 +272,24 @@ function attach(card,tabs,link){
  }
  return sync
 }
+const fieldNames={Vorname:'First name',Nachname:'Last name','E-Mail':'Email',Telefon:'Phone',Firma:'Company',Adresse:'Address',Ort:'City',PLZ:'Postal code',Land:'Country',Quelle:'Source',Zuständig:'Owner',Geburtstag:'Date of birth','Nicht stören':'Do not disturb',Wert:'Value',Währung:'Currency',Stufe:'Stage','Erwarteter Abschluss':'Expected close date',Verlustgrund:'Lost reason'}
+function englishActivity(text){
+ const row=text.replace(/„([^„“]*)“/g,'“$1”')
+ const match=row.match(/^(Deal “.*?” – )?([^:]+?)(: | geändert · )(.*)$/)
+ if(!match)return row
+ const [,prefix='',key,separator,details]=match
+ if(!Object.hasOwn(fieldNames,key)&&!['Name','Pipeline','Status','Website','Source'].includes(key))return row
+ const rest=key==='Quelle'||key==='Source'?details.replace(/(^| → )Formular: /g,'$1Form: '):details
+ return prefix+(fieldNames[key]||key)+(separator===': '?separator:' changed · ')+rest
+}
 const tracked=new WeakMap()
 function scan(){
  for(const card of document.querySelectorAll('[data-tour="contact-timeline"]')){
+  for(const span of card.querySelectorAll('ul.timeline > li > span:last-child')){
+   if(span.childElementCount)continue
+   const value=englishActivity(span.textContent)
+   if(value!==span.textContent)span.textContent=value
+  }
   if(tracked.get(card)?.())continue
   const tabs=tour(card,'tab-consent')?.parentElement,link=tour(card.closest('.md-detail')||document,'contact-privacy-export')
   if(tabs&&link&&card.children[1]){const sync=attach(card,tabs,link);tracked.set(card,sync);sync()}
