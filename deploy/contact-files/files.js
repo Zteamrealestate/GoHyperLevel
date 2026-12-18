@@ -1,0 +1,157 @@
+(()=>{
+const tour=(root,key)=>root.querySelector('[data-tour="'+key+'"]')
+function node(tag,text='',cls=''){
+ const el=document.createElement(tag);el.textContent=text;el.className=cls;return el
+}
+function button(text,fn,cls='btn small secondary'){
+ const b=node('button',text,cls);b.type='button'
+ b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false}}
+ return b
+}
+function attach(card,tabs,link){
+ const url=new URL(link.href),root=url.pathname.replace(/\/privacy-export$/,''),loc=url.searchParams.get('locationId')
+ const base=root+'/documents',cid=decodeURIComponent(root.split('/').pop())
+ const active=()=>card.isConnected&&tour(card.closest('.md-detail')||document,'contact-privacy-export')?.href===url.href
+ async function api(path,method='GET',body){
+  if(!active())throw Error('Reopen this contact.')
+  const r=await fetch(path,{method,headers:{'x-pghl':'1','x-location-id':loc||'','x-pghl-lang':'en','content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
+  const data=await r.json().catch(()=>null)
+  if(!r.ok||!data)throw Error(data?.error||'Request failed. Check your access and try again.')
+  return data
+ }
+ const docs=async()=> (await api(base)).filter(d=>d.contact_id===cid)
+ const path=d=>base+'/'+encodeURIComponent(d.id)
+ const panel=node('section','','zt-panel'),content=card.children[1]
+ let seq=0
+ async function refresh(){
+  const ticket=++seq
+  const list=await docs()
+  if(!active()||ticket!==seq)return
+  const input=node('input');input.type='file';input.multiple=true;input.hidden=true
+  const priv=node('input');priv.type='checkbox'
+  const label=node('label');label.append(priv,' Private (cannot send)')
+  const upload=button('↑ Upload files',()=>input.click(),'btn')
+  const info=node('small','8 MB per file · PDF, photos and office documents','muted')
+  input.onchange=async()=>{
+   upload.disabled=true
+   const errors=[]
+   for(const f of input.files){
+    try{
+     info.textContent='Uploading '+f.name
+     if(!f.size||f.size>8388608)throw Error('Choose a non-empty file up to 8 MB.')
+     const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(f)})
+     await api(base,'POST',{name:f.name,mime:f.type||undefined,data,private:priv.checked})
+    }catch(e){errors.push(f.name+' — '+e.message)}
+   }
+   if(errors.length)alert(errors.join('\n'))
+   upload.disabled=false;input.value=''
+   try{await refresh()}catch(e){alert(e.message)}
+  }
+  const head=node('div','','zt-actions');head.append(upload,input,label)
+  panel.replaceChildren(head,info,node('h4','Uploaded files ('+list.length+')'))
+  if(!list.length)panel.append(node('p','No files uploaded yet.','muted'))
+  const shared=await api(root+'/portal-files').catch(()=>null)
+  if(ticket!==seq)return
+  for(const d of list){
+   const row=node('div','','zt-file'),bar=node('div','','zt-actions')
+   const download=node('a','Download','btn small secondary')
+   download.href=path(d)+'?locationId='+encodeURIComponent(loc||'');download.download=d.name
+   row.append(node('strong',d.name),node('small',[Math.ceil(d.size/1024)+' KB',new Date(d.created_at).toLocaleDateString('en-CA'),d.private?'Private':'',d.note_id?'Note attachment':''].filter(Boolean).join(' · '),'muted'),bar)
+   bar.append(download,button('Rename',async()=>{
+    const name=prompt('New filename including extension. Update any workflows that use the old name.',d.name)?.trim()
+    if(!name||name===d.name)return
+    if(/[\\/\r\n]/.test(name)||name.split('.').pop().toLowerCase()!==d.name.split('.').pop().toLowerCase())throw Error('Keep the original file extension.')
+    await api(path(d),'PATCH',{name});await refresh()
+   }))
+   if(!d.private){
+    if(shared){
+     const on=shared.files.some(x=>x.doc_id===d.id&&x.shared)
+     bar.append(button(on?'Stop portal sharing':'Share in portal',async()=>{
+      if(!confirm(on?'Remove this file from the contact’s portal? Existing links will stop working.':'Make this file available to this contact in their private portal now?'))return
+      await api(path(d)+'/portal','PUT',{shared:!on});await refresh()
+     }))
+    }
+    bar.append(button('Workflow',()=>{
+     if(list.filter(f=>f.name===d.name).length!==1||/[\]\r\n]/.test(d.name))throw Error('Rename this file to a unique name without brackets first.')
+     prompt('Copy into an email or SMS workflow body with your message. For WhatsApp use the caption or approved document header. Matches this exact filename for each contact. SMS requires prior portal sharing.','[[file:'+d.name+']]')
+    }))
+   }
+   panel.append(row)
+  }
+ }
+ const tab=button('Files',async()=>{
+  content.hidden=true;panel.hidden=false;tab.className='on';tab.setAttribute('aria-pressed','true')
+  tabs.classList.add('zt-open');panel.textContent='Loading files…'
+  try{await refresh()}catch(e){panel.textContent=e.message}
+ },'')
+ tab.dataset.tour='tab-files';panel.hidden=true;card.append(panel);tabs.append(tab)
+ const close=()=>{content.hidden=false;panel.hidden=true;tab.className='';tab.setAttribute('aria-pressed','false');tabs.classList.remove('zt-open')}
+ const switchTab=e=>{if(!tab.contains(e.target)&&e.target.closest('button'))close()}
+ tabs.addEventListener('click',switchTab,true)
+ async function compose(box){
+  const list=(await docs()).filter(d=>!d.private)
+  if(!active()||!box.isConnected)return
+  if(!list.length)throw Error('Upload a non-private document in Files first.')
+  const form=node('div','','zt-attach'),pick=node('select'),channel=node('select'),subject=node('input'),body=node('textarea'),hint=node('small','','muted')
+  pick.setAttribute('aria-label','Contact file');channel.setAttribute('aria-label','Delivery channel')
+  for(const d of list)pick.add(new Option(d.name+' · '+new Date(d.created_at).toLocaleString(),d.id))
+  for(const [key,name] of [['email','Email attachment'],['sms','SMS · private portal link'],['whatsapp','WhatsApp attachment']])channel.add(new Option(name,key))
+  const composer=tour(card,'composer')
+  channel.value=['whatsapp','sms'].find(k=>tour(composer||card,'tab-'+k)?.classList.contains('on'))||'email'
+  body.placeholder='Message';body.rows=4;subject.placeholder='Email subject'
+  body.value=composer?.querySelector('textarea')?.value||''
+  subject.value=composer?.querySelector('input[type=text],input:not([type])')?.value||''
+  const templates=node('select'),slots=node('div');let approved=[]
+  templates.add(new Option('Reply in open 24-hour window',''))
+  templates.onchange=()=>{
+   slots.replaceChildren();body.hidden=!!templates.value
+   for(const s of approved[Number(templates.value)]?.slots||[])if(templates.value&&s.kind==='text'){const input=node('input');input.placeholder=s.label;input.dataset.slot=s.key;slots.append(input)}
+  }
+  channel.onchange=()=>{
+   const wa=channel.value==='whatsapp'
+   subject.hidden=channel.value!=='email';templates.hidden=!wa;templates.value='';templates.onchange()
+   hint.textContent=wa?'Outside the reply window, select an approved document template.':channel.value==='sms'?'Share this file in Files first. The recipient must sign in.':'One document will be attached to this email.'
+  }
+  channel.onchange()
+  const send=button('Send with file',async()=>{
+   const d=list.find(x=>x.id===pick.value)
+   const t=templates.value?approved[Number(templates.value)]:null
+   if(!t&&!body.value.trim())throw Error('Enter a message.')
+   const template=t?{name:t.name,language:t.language,values:Object.fromEntries([...slots.children].map(x=>[x.dataset.slot,x.value]))}:undefined
+   if(!active()||!form.isConnected||!confirm('Send '+d.name+' to the current contact via '+channel.value+'?'))return
+   const result=await api(path(d)+'/send','POST',{channel:channel.value,subject:subject.value,body:t?'':body.value,template})
+   if(result.status==='failed'||result.error)throw Error(result.error||'Delivery failed')
+   form.replaceChildren(node('strong',result.status==='sent'?'Sent · '+d.name:'CRM status: '+(result.status||'submitted')+' · Check delivery in Messages.'))
+  },'btn')
+  form.append(node('strong','Send a contact file'),pick,channel,hint,templates,slots,subject,body,send,button('Cancel',()=>form.remove()))
+  box.append(form)
+  if(channel.value==='whatsapp'||tour(composer||card,'tab-whatsapp')){
+   const data=await api('/api/messages/meta/templates').catch(()=>[])
+   approved=(Array.isArray(data)?data:data.templates||[]).filter(t=>t.supported&&t.slots?.some(s=>s.kind==='document'))
+   approved.forEach((t,i)=>templates.add(new Option(t.name+' · '+t.language,String(i))))
+  }
+ }
+ function sync(){
+  if(!active()||!tabs.isConnected){close();panel.remove();tab.remove();tabs.removeEventListener('click',switchTab,true);card.querySelector('.zt-send')?.remove();return false}
+  const composer=tour(card,'composer')
+  const old=card.querySelector('.zt-send')
+  if(!composer){old?.remove();return true}
+  if(!old){
+   const box=node('div','','zt-send')
+   box.append(button('Attach contact file',async()=>{if(!box.querySelector('.zt-attach'))await compose(box)}))
+   composer.before(box)
+  }
+  return true
+ }
+ return sync
+}
+const tracked=new WeakMap()
+function scan(){
+ for(const card of document.querySelectorAll('[data-tour="contact-timeline"]')){
+  if(tracked.get(card)?.())continue
+  const tabs=tour(card,'tab-consent')?.parentElement,link=tour(card.closest('.md-detail')||document,'contact-privacy-export')
+  if(tabs&&link&&card.children[1])tracked.set(card,attach(card,tabs,link))
+ }
+}
+new MutationObserver(scan).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});scan()
+})()
