@@ -19,7 +19,17 @@ function attach(card,tabs,link){
   if(!r.ok||!data)throw Error(data?.error||'Request failed. Check your access and try again.')
   return data
  }
- const docs=async()=> (await api(base)).filter(d=>d.contact_id===cid)
+ let countRequest=0
+ async function docs(){
+  const request=++countRequest
+  const list=(await api(base)).filter(d=>d.contact_id===cid)
+  if(request===countRequest&&active()&&tab.isConnected)tab.textContent='Files ('+list.length+')'
+  return list
+ }
+ function updateCount(){
+  const request=countRequest+1
+  docs().catch(()=>{if(request===countRequest&&tab.isConnected)tab.textContent='Files (–)'})
+ }
  const path=d=>base+'/'+encodeURIComponent(d.id)
  const panel=node('section','','zt-panel'),content=card.children[1]
  let seq=0
@@ -79,7 +89,7 @@ function attach(card,tabs,link){
    panel.append(row)
   }
  }
- const tab=button('Files',async()=>{
+ const tab=button('Files (…)',async()=>{
   content.hidden=true;panel.hidden=false;tab.className='on';tab.setAttribute('aria-pressed','true')
   tabs.classList.add('zt-open');panel.textContent='Loading files…'
   try{await refresh()}catch(e){panel.textContent=e.message}
@@ -131,8 +141,12 @@ function attach(card,tabs,link){
    approved.forEach((t,i)=>templates.add(new Option(t.name+' · '+t.language,String(i))))
   }
  }
+ let notesCount=''
+ updateCount()
  function sync(){
   if(!active()||!tabs.isConnected){close();panel.remove();tab.remove();tabs.removeEventListener('click',switchTab,true);card.querySelector('.zt-send')?.remove();return false}
+  const heading=tour(card,'contact-documents')?.querySelector('strong')?.textContent||''
+  if(heading!==notesCount){notesCount=heading;updateCount()}
   const composer=tour(card,'composer')
   const old=card.querySelector('.zt-send')
   if(!composer){old?.remove();return true}
@@ -153,5 +167,5 @@ function scan(){
   if(tabs&&link&&card.children[1])tracked.set(card,attach(card,tabs,link))
  }
 }
-new MutationObserver(scan).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['href']});scan()
+new MutationObserver(scan).observe(document.body,{subtree:true,characterData:true,childList:true,attributes:true,attributeFilter:['href']});scan()
 })()
