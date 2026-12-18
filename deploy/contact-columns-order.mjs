@@ -16,9 +16,13 @@ function profileLayout(js){
   swap('["tasks",'+count+'],','')
   swap(start+tasks,'')
   const controls=tasks.replace('className:"row",children:', 'className:"row",style:{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:8,marginBottom:10},children:').replace('className:"grow",children:', 'className:"grow",style:{gridColumn:"1 / -1",minWidth:0},children:').replace('style:{width:170}', 'style:{minWidth:0}')
-  swap(follow+',!V&&e.jsx(Ce,','e.jsxs("div",{className:"card","data-tour":"contact-tasks",style:{overflowWrap:"anywhere"},children:[e.jsx("h2",{children:'+count+'}),'+controls+']}),!V&&e.jsx(Ce,')
+  swap(follow+',!V&&e.jsx(Ce,','!V&&e.jsx(Ce,')
+  const appts='(m.data??[]).length>0&&e.jsxs("div",{className:"card"'
+  swap(appts,'e.jsxs("div",{className:"card","data-tour":"contact-tasks",style:{overflowWrap:"anywhere"},children:[e.jsx("h2",{children:'+count+'}),'+controls+']}),'+appts)
   swap('e.jsxs("div",{className:"card",style:{flex:"1 1 300px",maxWidth:380},"data-tour":"contact-card"', 'e.jsxs("div",{style:{flex:"1 1 300px",maxWidth:380,minWidth:0},children:[e.jsxs("div",{className:"card","data-tour":"contact-card"')
   swap(middle,','+follow+']})'+middle)
+  swap('style:{alignItems:"flex-start"},children:[e.jsxs("div",{style:{flex:"1 1 300px",maxWidth:380,minWidth:0}', 'style:{alignItems:"flex-start"},"data-tour":"contact-profile-grid",children:[e.jsxs("div",{style:{flex:"1 1 300px",maxWidth:380,minWidth:0}')
+  js+=';if(!document.getElementById("zt-profile-layout")){const style=document.createElement("style");style.id="zt-profile-layout";style.textContent='+JSON.stringify('.md-wrap>.md[data-open="1"]:has(> .md-detail [data-tour="contact-profile-grid"]){display:block}.md-wrap>.md[data-open="1"]:has(> .md-detail [data-tour="contact-profile-grid"])>.md-list{display:none!important}[data-tour="contact-profile-grid"].row{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}[data-tour="contact-profile-grid"].row>div{min-width:0;max-width:none!important}@container (min-width:950px){[data-tour="contact-profile-grid"].row{grid-template-columns:minmax(0,29fr) minmax(0,44fr) minmax(0,26fr)}}')+';document.head.append(style)}'
   return js
  }catch{return original}
 }
