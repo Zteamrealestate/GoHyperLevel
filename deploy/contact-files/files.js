@@ -8,12 +8,17 @@ function button(text,fn,cls='btn small secondary'){
  b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert(e.message)}finally{b.disabled=false}}
  return b
 }
+const pending=new Set()
+const notices=node('div','','zt-notices')
+notices.setAttribute('aria-live','polite')
+document.body.append(notices)
+window.addEventListener('beforeunload',e=>{if(pending.size){e.preventDefault();e.returnValue=''}})
 function attach(card,tabs,link){
  const url=new URL(link.href),root=url.pathname.replace(/\/privacy-export$/,''),loc=url.searchParams.get('locationId')
  const base=root+'/documents',cid=decodeURIComponent(root.split('/').pop())
  const active=()=>card.isConnected&&tour(card.closest('.md-detail')||document,'contact-privacy-export')?.href===url.href
  async function api(path,method='GET',body){
-  if(!active())throw Error('Reopen this contact.')
+  if(method!=='DELETE'&&!active())throw Error('Reopen this contact.')
   const r=await fetch(path,{method,headers:{'x-pghl':'1','x-location-id':loc||'','x-pghl-lang':'en','content-type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
   const data=await r.json().catch(()=>null)
   if(!r.ok||!data)throw Error(data?.error||'Request failed. Check your access and try again.')
@@ -22,7 +27,7 @@ function attach(card,tabs,link){
  let countRequest=0
  async function docs(){
   const request=++countRequest
-  const list=(await api(base)).filter(d=>d.contact_id===cid)
+  const list=(await api(base)).filter(d=>d.contact_id===cid&&!pending.has(key(d)))
   if(request===countRequest&&active()&&tab.isConnected)tab.textContent='Files ('+list.length+')'
   return list
  }
@@ -32,6 +37,52 @@ function attach(card,tabs,link){
  }
  const path=d=>base+'/'+encodeURIComponent(d.id)
  const panel=node('section','','zt-panel'),content=card.children[1]
+ const key=d=>JSON.stringify([loc,cid,d.id])
+ function changed(){
+  for(const view of document.querySelectorAll('[data-tour="contact-timeline"]'))
+   view.dispatchEvent(new CustomEvent('zt-files-changed',{detail:url.href}))
+ }
+ function onChange(e){
+  if(e.detail!==url.href||!active())return
+  if(panel.hidden)updateCount()
+  else refresh().catch(()=>{panel.textContent='Unable to refresh files. Reopen Files to retry.'})
+ }
+ card.addEventListener('zt-files-changed',onChange)
+ function remove(d,row){
+  const k=key(d)
+  if(!active()||pending.has(k)||!row.isConnected)return
+  pending.add(k)
+  row.remove()
+  const count=panel.querySelectorAll('.zt-file').length
+  tab.textContent='Files ('+count+')'
+  panel.querySelector('h4').textContent='Uploaded files ('+count+')'
+  if(!count)panel.append(node('p','No files uploaded yet.','muted'))
+  const toast=node('div','','zt-toast')
+  const undo=button('Undo',()=>{
+   clearTimeout(timer)
+   pending.delete(k)
+   toast.remove()
+   changed()
+  },'zt-undo')
+  toast.append(node('span',d.name+' has been deleted.'),undo)
+  notices.append(toast)
+  notices.scrollTop=notices.scrollHeight
+  const timer=setTimeout(async()=>{
+   undo.disabled=true
+   toast.remove()
+   try{
+    const result=await api(path(d),'DELETE')
+    if(!result.ok)throw Error()
+   }catch{
+    toast.replaceChildren(node('span','Could not confirm deletion of '+d.name+'. Check Files before retrying.'),button('Dismiss',()=>toast.remove(),'zt-undo'))
+    notices.append(toast)
+   }finally{
+    pending.delete(k)
+    changed()
+   }
+  },8000)
+  changed()
+ }
  let seq=0
  async function refresh(){
   const ticket=++seq
@@ -66,7 +117,11 @@ function attach(card,tabs,link){
    const row=node('div','','zt-file'),bar=node('div','','zt-actions')
    const download=node('a','Download','btn small secondary')
    download.href=path(d)+'?locationId='+encodeURIComponent(loc||'');download.download=d.name
-   row.append(node('strong',d.name),node('small',[Math.ceil(d.size/1024)+' KB',new Date(d.created_at).toLocaleDateString('en-CA'),d.private?'Private':'',d.note_id?'Note attachment':''].filter(Boolean).join(' · '),'muted'),bar)
+   const title=node('div','','zt-name')
+   const del=button('×',()=>remove(d,row),'zt-delete')
+   del.title='Delete '+d.name;del.setAttribute('aria-label',del.title)
+   title.append(del,node('strong',d.name))
+   row.append(title,node('small',[Math.ceil(d.size/1024)+' KB',new Date(d.created_at).toLocaleDateString('en-CA'),d.private?'Private':'',d.note_id?'Note attachment':''].filter(Boolean).join(' · '),'muted'),bar)
    bar.append(download,button('Rename',async()=>{
     const name=prompt('New filename including extension. Update any workflows that use the old name.',d.name)?.trim()
     if(!name||name===d.name)return
@@ -144,7 +199,7 @@ function attach(card,tabs,link){
  let notesCount=''
  updateCount()
  function sync(){
-  if(!active()||!tabs.isConnected){close();panel.remove();tab.remove();tabs.removeEventListener('click',switchTab,true);card.querySelector('.zt-send')?.remove();return false}
+  if(!active()||!tabs.isConnected){card.removeEventListener('zt-files-changed',onChange);close();panel.remove();tab.remove();tabs.removeEventListener('click',switchTab,true);card.querySelector('.zt-send')?.remove();return false}
   const heading=tour(card,'contact-documents')?.querySelector('strong')?.textContent||''
   if(heading!==notesCount){notesCount=heading;updateCount()}
   const composer=tour(card,'composer')
