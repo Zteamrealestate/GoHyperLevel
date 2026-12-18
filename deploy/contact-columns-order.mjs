@@ -1,3 +1,27 @@
+function profileLayout(js){
+ const original=js
+ function swap(a,b){
+  if(js.split(a).length!==2)throw Error('Unexpected profile markup')
+  js=js.replace(a,()=>b)
+ }
+ try{
+  const start=',y==="tasks"&&',stop=']})]})}),e.jsxs("div",{style:{flex:"1 1 260px",maxWidth:340}'
+  const from=js.indexOf(start),to=js.indexOf(stop,from)
+  if(from<0||to-from<700||to-from>1400)return original
+  const tasks=js.slice(from+start.length,to)
+  if(!tasks.endsWith(']})')||!tasks.includes('n.tasks.map'))return original
+  const count='a("Aufgaben ({n})",{n:n.tasks.filter(s=>!s.done).length})'
+  const follow='e.jsx(Wt,{contactId:t})'
+  const middle=',e.jsx("div",{style:{flex:"2 1 420px",minWidth:0}'
+  swap('["tasks",'+count+'],','')
+  swap(start+tasks,'')
+  const controls=tasks.replace('className:"row",children:', 'className:"row",style:{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:8,marginBottom:10},children:').replace('className:"grow",children:', 'className:"grow",style:{gridColumn:"1 / -1",minWidth:0},children:').replace('style:{width:170}', 'style:{minWidth:0}')
+  swap(follow+',!V&&e.jsx(Ce,','e.jsxs("div",{className:"card","data-tour":"contact-tasks",style:{overflowWrap:"anywhere"},children:[e.jsx("h2",{children:'+count+'}),'+controls+']}),!V&&e.jsx(Ce,')
+  swap('e.jsxs("div",{className:"card",style:{flex:"1 1 300px",maxWidth:380},"data-tour":"contact-card"', 'e.jsxs("div",{style:{flex:"1 1 300px",maxWidth:380,minWidth:0},children:[e.jsxs("div",{className:"card","data-tour":"contact-card"')
+  swap(middle,','+follow+']})'+middle)
+  return js
+ }catch{return original}
+}
 function orderContacts(js){
  const original=js
  function swap(a,b){
@@ -33,7 +57,7 @@ export default {
    const res=await fetch(new Request(request,{headers}))
    if(res.status!==200||!res.headers.get('content-type')?.includes('javascript'))return res
    const js=await res.text(),out=new Headers(res.headers)
-   const code=orderContacts(js)
+   const code=profileLayout(orderContacts(js))
    for(const k of ['etag','content-length','content-encoding','last-modified','content-md5'])out.delete(k)
    out.set('cache-control','no-cache')
    if(code!==js)out.set('x-contact-columns','ordered')
