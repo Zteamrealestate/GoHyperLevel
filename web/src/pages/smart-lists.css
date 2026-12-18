@@ -1,5 +1,4 @@
-/* Contacts page (pages/SmartLists.tsx): with no contact open the list uses the whole width and shows every chosen column –
-   the side-by-side split of web/src/ios/ios.css only applies while a contact is open (class md-full-list from main.tsx). */
+/* Keep list filters mounted while the selected contact fills the workspace. */
 @container (min-width: 760px) {
   .md-wrap.md-full-list > .md { display: block; }
   .md-wrap.md-full-list > .md > .md-detail { display: none !important; }
@@ -9,4 +8,11 @@
   .md-wrap.md-full-list .md-list .table-wrap { overflow-x: auto; }
   .md-wrap.md-full-list .md-list > .row:not(.card) { flex-wrap: wrap; overflow-x: visible; }
   .md-wrap.md-full-list .md-list > .row:not(.card) > .grow { flex: 1 1 200px; }
+}
+
+.md-wrap > .md[data-open="1"]:has(> .md-detail [data-tour="contact-privacy-export"], > .md-list [data-tour="contacts-search"]) {
+  display: block;
+}
+.md-wrap > .md[data-open="1"]:has(> .md-detail [data-tour="contact-privacy-export"], > .md-list [data-tour="contacts-search"]) > .md-list {
+  display: none !important;
 }
