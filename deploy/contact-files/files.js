@@ -196,10 +196,68 @@ function attach(card,tabs,link){
    approved.forEach((t,i)=>templates.add(new Option(t.name+' · '+t.language,String(i))))
   }
  }
+ function notePicker(modal){
+  if(modal.querySelector('.zt-picker'))return
+  const area=modal.closest('.md-editor')?.querySelector('textarea.md-area')
+  const images=modal.querySelector('.modal-body'),exit=modal.querySelector('.modal-head button')
+  if(!area||!images||!exit)return
+  const title=modal.querySelector('.modal-head h3')
+  if(title)title.textContent='Attach to note'
+  modal.setAttribute('aria-label','Attach to note')
+  const tabs=node('div','','tabs zt-picker'),files=node('div','','modal-body zt-library')
+  const search=node('input'),results=node('div','','zt-results')
+  search.type='search';search.placeholder='Search contact files…';search.setAttribute('aria-label','Search contact files')
+  files.append(search,results)
+  const img=node('button','Images'),doc=node('button','Contact Files')
+  img.type=doc.type='button'
+  tabs.append(img,doc);images.before(tabs);images.after(files)
+  let list=[]
+  function render(){
+   const q=search.value.trim().toLowerCase()
+   results.replaceChildren()
+   for(const d of list){
+    if(!d.name.toLowerCase().includes(q)||pending.has(key(d)))continue
+    const choose=button('',()=>{
+     if(!active()||!modal.isConnected||pending.has(key(d)))throw Error('Reopen the contact and choose the file again.')
+     const href=location.origin+path(d)+'?locationId='+encodeURIComponent(loc||'')
+     const label=d.private?'Private attachment':d.name.replace(/[\[\]<>*_~\x60\\!\r\n]/g,' ').trim()||'Document'
+     const start=area.selectionEnd??area.value.length
+     const before=area.value.slice(0,start),after=area.value.slice(start)
+     const entry=(before&&!before.endsWith('\n')?'\n':'')+'['+label+']('+href+')\n'
+     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(area,before+entry+after)
+     area.dispatchEvent(new Event('input',{bubbles:true}))
+     exit.click()
+     requestAnimationFrame(()=>{if(area.isConnected){area.focus();area.setSelectionRange(start+entry.length,start+entry.length)}})
+    },'zt-pickfile')
+    choose.append(node('strong',d.name),node('small',[Math.ceil(d.size/1024)+' KB',new Date(d.created_at).toLocaleDateString('en-CA'),d.private?'Private':''].filter(Boolean).join(' · '),'muted'),node('span','Attach'))
+    results.append(choose)
+   }
+   if(!results.children.length)results.append(node('p',q?'No matching files.':'No files yet. Upload a document in the contact’s Files tab.','muted'))
+  }
+  search.oninput=render
+  let version=0
+  async function show(useFiles){
+   const v=++version
+   img.className=useFiles?'':'on';doc.className=useFiles?'on':''
+   img.setAttribute('aria-pressed',String(!useFiles));doc.setAttribute('aria-pressed',String(useFiles))
+   images.hidden=useFiles;files.hidden=!useFiles
+   if(!useFiles)return
+   search.disabled=true;results.textContent='Loading files…'
+   try{
+    const data=await docs()
+    if(version!==v||!active()||!modal.isConnected)return
+    list=data;search.disabled=false;render();search.focus()
+   }catch{
+    if(version===v)results.replaceChildren(node('p','Unable to load contact files.'),button('Retry',()=>show(true)))
+   }
+  }
+  img.onclick=()=>show(false);doc.onclick=()=>show(true);show(false)
+ }
  let notesCount=''
  updateCount()
  function sync(){
   if(!active()||!tabs.isConnected){card.removeEventListener('zt-files-changed',onChange);close();panel.remove();tab.remove();tabs.removeEventListener('click',switchTab,true);card.querySelector('.zt-send')?.remove();return false}
+  for(const modal of card.querySelectorAll('.note-form .md-editor .modal[role="dialog"]'))notePicker(modal)
   const heading=tour(card,'contact-documents')?.querySelector('strong')?.textContent||''
   if(heading!==notesCount){notesCount=heading;updateCount()}
   const composer=tour(card,'composer')
@@ -219,7 +277,7 @@ function scan(){
  for(const card of document.querySelectorAll('[data-tour="contact-timeline"]')){
   if(tracked.get(card)?.())continue
   const tabs=tour(card,'tab-consent')?.parentElement,link=tour(card.closest('.md-detail')||document,'contact-privacy-export')
-  if(tabs&&link&&card.children[1])tracked.set(card,attach(card,tabs,link))
+  if(tabs&&link&&card.children[1]){const sync=attach(card,tabs,link);tracked.set(card,sync);sync()}
  }
 }
 new MutationObserver(scan).observe(document.body,{subtree:true,characterData:true,childList:true,attributes:true,attributeFilter:['href']});scan()
